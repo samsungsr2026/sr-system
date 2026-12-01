@@ -5341,13 +5341,24 @@ function selectIOItem(type,id){
 
 // ── 출고 회사(납품처) ─ 출고 내역(tx.co)에 입력된 값을 자동으로 모아 목록을 만든다 ──────────
 function coNorm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
+// 출고 건의 회사: 새로 입력한 값(t.co) 우선, 없으면 기존 출고 메모에서 판별
+//  [발주출고 문서번호] 업체명 → 업체명 / [볼보출고] → 볼보 벌크 / [볼보CKD출고] → VOLVO CKD
+function txCo(t){
+  if(!t)return '';
+  const c=coNorm(t.co);if(c)return c;
+  const m=String(t.memo||'');
+  let r=m.match(/^\[발주출고[^\]]*\]\s*(.+)$/);if(r)return coNorm(r[1]);
+  if(/^\[볼보CKD출고\]/.test(m))return 'VOLVO CKD';
+  if(/^\[볼보출고\]/.test(m))return '볼보 벌크';
+  return '';
+}
 const CO_DEFAULT=['볼보 벌크','VOLVO CKD']; // 기본 등록 회사 (엑셀 업로드 볼보 벌크 / VOLVO CKD)
 function coList(){
   const seen={},out=[];
   CO_DEFAULT.forEach(n=>{seen[n.toLowerCase()]=1;out.push(n);});
   (txs||[]).forEach(t=>{
-    if(!t||t.type!=='out'||!t.co)return;
-    const n=coNorm(t.co);if(!n)return;
+    if(!t||t.type!=='out')return;
+    const n=txCo(t);if(!n)return;
     const k=n.toLowerCase();
     if(!seen[k]){seen[k]=1;out.push(n);}
   });
@@ -6230,7 +6241,7 @@ function inHistEtcList(){
   const seen={},out=[];
   const add=n=>{n=coNorm(n);if(!n)return;const k=n.toLowerCase();if(CO_DEFAULT.some(d=>d.toLowerCase()===k)||seen[k])return;seen[k]=1;out.push(n);};
   (SUPPLIERS||[]).forEach(add);
-  (txs||[]).forEach(t=>{if(t&&t.type==='out'&&t.co)add(t.co);});
+  (txs||[]).forEach(t=>{if(t&&t.type==='out')add(txCo(t));});
   return out;
 }
 function histSetType(t){
@@ -6305,7 +6316,7 @@ function rInHistBody(){
   if(!isIn&&inHistCo){ // 출고: 회사별 조회
     const _isDef=n=>CO_DEFAULT.some(d=>d.toLowerCase()===coNorm(n).toLowerCase());
     list=list.filter(t=>{
-      const c=coNorm(t.co);
+      const c=txCo(t);
       if(inHistCo==='__none__')return !c;
       if(inHistCo==='__etc__')return !!c&&!_isDef(c)&&(!inHistEtc||c.toLowerCase()===inHistEtc.toLowerCase());
       return c.toLowerCase()===inHistCo.toLowerCase();
@@ -6370,7 +6381,7 @@ function rInHistBody(){
             <td style="font-family:monospace;color:var(--blue);font-size:12px">${t.iid}</td>
             <td style="font-family:monospace;color:var(--text3);font-size:12px">${it&&it.classNo?it.classNo:'-'}</td>
             <td style="font-family:monospace;font-weight:700;color:${clr}">${sign}${t.qty}${it?it.unit:''}</td>
-            ${isIn?'':`<td style="font-weight:600">${coNorm(t.co)?poEsc(coNorm(t.co)):'<span style="color:var(--text3)">-</span>'}</td>`}
+            ${isIn?'':`<td style="font-weight:600">${txCo(t)?poEsc(txCo(t)):'<span style="color:var(--text3)">-</span>'}</td>`}
             <td style="color:var(--text2)">${t.w||'-'}</td>
             <td style="color:var(--text3);font-size:12px">${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
             <td style="color:var(--text3);font-size:12px">${t.memo||'-'}</td>
