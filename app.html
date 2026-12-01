@@ -528,6 +528,10 @@ select.fi option{background:#fff;color:#111}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
       발주서
     </button>
+    <button class="nav-item" onclick="go(&#39;porder&#39;)" id="nb-porder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"></path></svg>
+      생산 발주
+    </button>
     <button class="nav-item" onclick="go(&#39;pstat&#39;)" id="nb-pstat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"></path><rect x="7" y="11" width="3" height="6" rx="0.5"></rect><rect x="12" y="7" width="3" height="10" rx="0.5"></rect><rect x="17" y="13" width="3" height="4" rx="0.5"></rect></svg>
       생산자별 입고현황
@@ -3731,6 +3735,7 @@ function render(){
   else if(tab==='purchase')m.innerHTML=rPurchase();
   else if(tab==='barcode')m.innerHTML=rBarcode();
   else if(tab==='order')m.innerHTML=rOrder();
+  else if(tab==='porder')m.innerHTML=rPorder();
   else if(tab==='pstat')m.innerHTML=rPstat();
   else if(tab==='prodview')m.innerHTML=rProdView();
   else if(tab==='moldreport')m.innerHTML=rMoldReport();
@@ -6935,15 +6940,16 @@ function clearBcPrintList(){
   if(tab==='barcode')render();
   tst('✓ 출력 완료 · 목록이 초기화되었습니다');
 }
-function printBarcodes(){
-  if(!bcItems.length){tst('출력할 품목을 추가해주세요');return;}
+function printBarcodes(opts){
+  // opts 없음 = 기존 제품 태그 출력(자동 인쇄) / opts={labels,info} = 생산 발주 태그(창을 열고 출력 버튼으로 인쇄)
+  if(!opts&&!bcItems.length){tst('출력할 품목을 추가해주세요');return;}
   // 출력 버튼을 누른 그 시점의 날짜를 QR에 넣음 (매 출력마다 새로 계산) — 형식: 부품번호|YYYY-MM-DD
   const _now=new Date();
   const printDate=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0');
 
   const sheets=parseInt(document.getElementById('print-sheets')?.value)||1;
-  const allLabels=[];
-  bcItems.forEach(b=>{
+  const allLabels=opts?opts.labels.slice():[];
+  (opts?[]:bcItems).forEach(b=>{
     // 출력 목록에서 수정된 값을 그대로 사용
     const lbl={name:b.name||'',classNo:b.classNo||'',id:b.moldNo||'',printQty:b.qty||1,packUnit:b.packUnit||1,location:b.loc||''};
     for(let i=0;i<8*sheets;i++) allLabels.push({...lbl});
@@ -6955,14 +6961,22 @@ function printBarcodes(){
 
   const makeLabel=(it)=>{
     if(!it) return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box"></div>`;
-    const qrVal=(it.classNo||it.id||'-')+'|'+printDate;
+    const qrVal=(it.classNo||it.id||'-')+'|'+(it.order?(it.order.date+'|'+it.order.qty):printDate);
     const normal='font-weight:400';
     const bold='font-weight:700';
     return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">
+${it.order?`
+      <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1.5px solid #111;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">발주일자</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${it.order.date}</span></div>
+        <div style="flex:1.2;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1.5px solid #111;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">금형번호</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${it.id}</span></div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">발주수량</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${Number(it.order.qty).toLocaleString()}EA</span></div>
+      </div>
+`:`
       <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
         <div style="width:18%;min-width:18%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#111;white-space:nowrap">업체명</div>
         <div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#111">삼성 S.R</div>
       </div>
+`}
       <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
         <div style="width:18%;min-width:18%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#111;white-space:nowrap">품&nbsp;&nbsp;명</div>
         <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 2px">
@@ -7015,6 +7029,7 @@ function printBarcodes(){
     <div class="page-grid">${page.map(makeLabel).join('')}${cutLines}</div>
   `).join('');
 
+  const printBar=opts?`<div class="noprint" style="position:sticky;top:0;z-index:9;background:#1a1f35;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;font-family:'Malgun Gothic',sans-serif"><button onclick="window.print()" style="background:#1a6bff;color:#fff;border:none;border-radius:8px;padding:10px 26px;font-size:16px;font-weight:800;cursor:pointer">🖨️ 출력</button><span style="font-size:14px;font-weight:700">${opts.info||''}</span></div>`:'';
   const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>삼성SR 제품 태그</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>
 <style>
@@ -7130,6 +7145,7 @@ html,body{margin:0;padding:0;background:#fff;font-family:'Malgun Gothic',sans-se
 }
 
 @media print{
+  .noprint{display:none!important}
   /* @page 여백 0 — 바깥 여백은 .page-grid 의 padding 으로 처리 */
   @page{size:A4 portrait;margin:0}
   html,body{width:100%;height:100%;margin:0;padding:0}
@@ -7147,7 +7163,7 @@ html,body{margin:0;padding:0;background:#fff;font-family:'Malgun Gothic',sans-se
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
 }
 </style></head><body>
-${pagesHTML}
+${printBar}${pagesHTML}
 <script>
 window.onload=function(){
   // QR 코드 생성 (라이브러리 로드 대기 후 실행)
@@ -7224,13 +7240,15 @@ window.onload=function(){
       }
     });
   }
+  var AUTO=${opts?'false':'true'}; // 생산 발주 태그는 자동 인쇄하지 않고 상단 출력 버튼으로 인쇄
   function afterQR(){
     setTimeout(fitAll,150);
-    setTimeout(function(){ fitAll(); window.print(); },700);
+    setTimeout(function(){ fitAll(); if(AUTO)window.print(); },700);
   }
   tryQR();
   // 인쇄창이 닫히면(인쇄 완료 또는 취소) 원래 화면의 출력 목록을 비우고, 태그 미리보기 창도 닫는다
   window.onafterprint=function(){
+    if(!AUTO)return; // 발주 태그 창은 닫지 않음(다시 출력 가능)
     try{
       if(window.opener&&!window.opener.closed&&window.opener.clearBcPrintList)window.opener.clearBcPrintList();
     }catch(e){}
@@ -7246,6 +7264,96 @@ window.onload=function(){
   tst('🖨️ 제품 태그 출력 준비 완료');
 }
 
+
+
+// ── 생산 발주 (금형번호 검색 → 발주수량 입력 → 포장수량 단위로 제품 태그 출력) ──────────
+let poSq='', poId='', poDate='', poQty='', poPack='';
+function poToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function poEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function rPorder(){
+  if(!poDate)poDate=poToday();
+  return `
+  <div class="page-title">생산 발주</div>
+  <div class="page-sub">금형번호로 품목을 찾고 발주수량을 입력하면, 포장수량 단위로 제품 태그가 만들어집니다</div>
+  <div class="card" style="max-width:680px">
+    <div class="card-title">금형번호 / 부품번호 검색</div>
+    <input type="text" class="fi" id="po-search" placeholder="금형번호 또는 부품번호 입력..." value="${poEsc(poSq)}"
+      onkeyup="poSearch(this.value,event)">
+    <div id="po-results" style="max-height:300px;overflow-y:auto;margin-top:10px"></div>
+  </div>
+  <div id="po-sel">${poSelHtml()}</div>`;
+}
+function poFind(q){
+  return inv.filter(i=>ciInc(i.name,q)||ciInc(i.id,q)||ciInc(i.classNo,q)||altMatch(i,q));
+}
+function poSearch(val,ev){
+  poSq=val||'';
+  const box=document.getElementById('po-results');if(!box)return;
+  if(!poSq.trim()){box.innerHTML='';return;}
+  let list=poFind(poSq.trim());
+  const ex=list.filter(i=>String(i.id).toUpperCase()===poSq.trim().toUpperCase());
+  if(ev&&ev.key==='Enter'&&(list.length===1||ex.length===1)){poPick((ex[0]||list[0]).id);return;}
+  if(!list.length){box.innerHTML='<div style="text-align:center;padding:16px;color:var(--text3)">검색 결과 없음</div>';return;}
+  box.innerHTML=list.slice(0,30).map(it=>`
+    <div onclick="poPick('${it.id}')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--border);cursor:pointer">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;color:var(--text)">${poEsc(it.name)}</div>
+        <div style="font-size:11px;color:var(--text3)">금형번호: <b style="font-family:monospace;color:var(--blue)">${poEsc(it.id)}</b> | 부품번호: ${poEsc(it.classNo||'-')} | 포장단위: ${it.packUnit?it.packUnit+'EA':'-'}</div>
+      </div>
+      <span style="font-size:12px;font-weight:700;color:var(--blue)">선택</span>
+    </div>`).join('');
+}
+function poPick(id){
+  const it=inv.find(x=>x.id===id);if(!it)return;
+  poId=id;poQty='';poPack=String((it.packUnit&&it.packUnit>0)?it.packUnit:10);
+  const box=document.getElementById('po-results');if(box)box.innerHTML='';
+  const sel=document.getElementById('po-sel');if(sel)sel.innerHTML=poSelHtml();
+  setTimeout(()=>{const q=document.getElementById('po-qty');if(q)q.focus();},50);
+}
+function poSelHtml(){
+  const it=poId?inv.find(x=>x.id===poId):null;
+  if(!it)return '';
+  return `<div class="card" style="max-width:680px">
+    <div class="card-title">선택한 품목</div>
+    <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px">${poEsc(it.name)}</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px">금형번호 <b style="font-family:monospace;color:var(--blue)">${poEsc(it.id)}</b> · 부품번호 <b style="font-family:monospace">${poEsc(it.classNo||'-')}</b> · 위치 ${poEsc(it.location||'-')}</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">발주일자</label>
+        <input type="date" class="fi" id="po-date" value="${poEsc(poDate)}" onchange="poDate=this.value;poCalc()"></div>
+      <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">발주수량 (EA)</label>
+        <input type="number" min="1" class="fi" id="po-qty" value="${poEsc(poQty)}" oninput="poQty=this.value;poCalc()" onkeydown="if(event.key==='Enter')poPrint()"></div>
+      <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">포장수량 (EA/태그)</label>
+        <input type="number" min="1" class="fi" id="po-pack" value="${poEsc(poPack)}" oninput="poPack=this.value;poCalc()"></div>
+    </div>
+    <div id="po-sum" style="background:var(--bg3);border-radius:8px;padding:12px;font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;min-height:20px"></div>
+    <button class="btn" style="background:var(--blue);color:#fff;padding:12px 26px;font-size:15px;font-weight:800" onclick="poPrint()">🏷️ 태그 출력 창 열기</button>
+  </div>`;
+}
+function poPlan(){
+  const q=parseInt(poQty),pk=parseInt(poPack);
+  if(!(q>0)||!(pk>0))return null;
+  const n=Math.ceil(q/pk),last=q-pk*(n-1);
+  return {q,pk,n,last,pages:Math.ceil(n/8)};
+}
+function poCalc(){
+  const el=document.getElementById('po-sum');if(!el)return;
+  const p=poPlan();
+  if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
+  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
+}
+function poPrint(){
+  const it=inv.find(x=>x.id===poId);
+  if(!it){tst('품목을 먼저 선택하세요');return;}
+  if(!poDate){tst('발주일자를 입력하세요');return;}
+  const p=poPlan();
+  if(!p){tst('발주수량과 포장수량을 입력하세요');return;}
+  if(p.n>400){tst('태그가 너무 많습니다 (최대 400장). 포장수량을 확인하세요');return;}
+  const labels=[];
+  for(let i=0;i<p.n;i++){
+    labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:(i<p.n-1?p.pk:p.last),packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
+  }
+  printBarcodes({labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 태그 ${p.n}장 (A4 ${p.pages}장)`});
+}
 
 // ── 발주서 ────────────────────────────────────────────────────────
 let orderSq='';
