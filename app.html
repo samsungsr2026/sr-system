@@ -532,6 +532,10 @@ select.fi option{background:#fff;color:#111}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"></path></svg>
       생산 발주
     </button>
+    <button class="nav-item" onclick="go(&#39;pohist&#39;)" id="nb-pohist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h3M14 14h2M14 18h2"></path></svg>
+      생산 발주 현황
+    </button>
     <button class="nav-item" onclick="go(&#39;pstat&#39;)" id="nb-pstat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"></path><rect x="7" y="11" width="3" height="6" rx="0.5"></rect><rect x="12" y="7" width="3" height="10" rx="0.5"></rect><rect x="17" y="13" width="3" height="4" rx="0.5"></rect></svg>
       생산자별 입고현황
@@ -3736,6 +3740,7 @@ function render(){
   else if(tab==='barcode')m.innerHTML=rBarcode();
   else if(tab==='order')m.innerHTML=rOrder();
   else if(tab==='porder')m.innerHTML=rPorder();
+  else if(tab==='pohist')m.innerHTML=rPohist();
   else if(tab==='pstat')m.innerHTML=rPstat();
   else if(tab==='prodview')m.innerHTML=rProdView();
   else if(tab==='moldreport')m.innerHTML=rMoldReport();
@@ -7358,6 +7363,123 @@ function poPrint(){
   }
   poLastSet(it.id,{date:poDate,qty:p.q,worker:poWorker});
   printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''} · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
+  poSaveRecord({id:poNewId(),moldNo:it.id,name:it.name||'',classNo:it.classNo||'',date:poDate,qty:p.q,pack:p.pk,tags:p.n,worker:poWorker||'',ts:Date.now()});
+}
+
+// ── 생산 발주 이력 / 월별 현황 ─────────────────────────────────────────────
+// 서버 /srPO/{발주ID} 에 발주 1건씩 개별 저장(전체 목록 재전송 없음). 저장 실패분은 이 PC에 임시 보관 후 재전송.
+function poNewId(){return 'po'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function poPendingGet(){try{return JSON.parse(localStorage.getItem('sr-po-pending')||'[]')||[];}catch(e){return [];}}
+function poPendingSet(x){try{localStorage.setItem('sr-po-pending',JSON.stringify(x));}catch(e){}}
+async function poSaveRecord(rec){
+  const r=await cfPutPath('srPO/'+rec.id,rec);
+  if(!r.ok){const q=poPendingGet();q.push(rec);poPendingSet(q);tst('⚠️ 발주 이력을 서버에 저장하지 못했습니다 — 이 PC에 임시 보관(생산 발주 현황을 열면 다시 전송)');}
+  return r.ok;
+}
+async function poFlushPending(){
+  const q=poPendingGet();if(!q.length)return;
+  const left=[];
+  for(const rec of q){const r=await cfPutPath('srPO/'+rec.id,rec);if(!r.ok)left.push(rec);}
+  poPendingSet(left);
+}
+let pohMonth='', pohQ='', pohData=null, pohErr=false, pohAt=0;
+function rPohist(){
+  if(!pohMonth)pohMonth=poToday().slice(0,7);
+  if(pohData===null||Date.now()-pohAt>60000)setTimeout(poHistLoad,0);
+  return `
+  <div class="page-title">생산 발주 현황</div>
+  <div class="page-sub">생산 발주에서 태그를 출력한 내역을 월별로 확인합니다</div>
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button class="btn" style="padding:8px 14px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" onclick="pohShift(-1)">◀</button>
+      <input type="month" class="fi" id="poh-month" value="${poEsc(pohMonth)}" style="width:160px" onchange="pohMonth=this.value;pohUpdate()">
+      <button class="btn" style="padding:8px 14px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" onclick="pohShift(1)">▶</button>
+      <input type="text" class="fi" id="poh-q" placeholder="금형번호·품명·부품번호·생산자 검색" value="${poEsc(pohQ)}" style="flex:1;min-width:200px" oninput="pohQ=this.value;pohUpdate()">
+      <button class="btn" style="padding:8px 14px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" onclick="pohAt=0;poHistLoad()">🔄 새로고침</button>
+    </div>
+  </div>
+  <div id="poh-body">${pohBodyHtml()}</div>`;
+}
+function pohShift(d){
+  const [y,m]=(pohMonth||poToday().slice(0,7)).split('-').map(Number);
+  const dt=new Date(y,m-1+d,1);
+  pohMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');
+  const el=document.getElementById('poh-month');if(el)el.value=pohMonth;
+  pohUpdate();
+}
+function pohUpdate(){const b=document.getElementById('poh-body');if(b)b.innerHTML=pohBodyHtml();}
+async function poHistLoad(){
+  await poFlushPending();
+  const r=await cfGetPathChecked('srPO');
+  const pend=poPendingGet();
+  if(!r.ok){
+    pohErr=true;
+    if(pohData===null)pohData=pend.map(x=>({...x,_local:true}));
+  }else{
+    pohErr=false;
+    const arr=Object.values(r.data||{}).filter(x=>x&&typeof x==='object'&&x.id);
+    const ids=new Set(arr.map(x=>x.id));
+    pend.forEach(x=>{if(!ids.has(x.id))arr.push({...x,_local:true});});
+    pohData=arr;
+  }
+  pohAt=Date.now();
+  if(tab==='pohist')pohUpdate();
+}
+function pohBodyHtml(){
+  if(pohData===null)return '<div class="card"><div style="text-align:center;padding:40px;color:var(--text3)">불러오는 중...</div></div>';
+  const mo=pohMonth||poToday().slice(0,7);
+  const q=(pohQ||'').trim();
+  const inMonth=pohData.filter(x=>String(x.date||'').slice(0,7)===mo);
+  const list=inMonth.filter(x=>!q||ciInc(x.moldNo,q)||ciInc(x.name,q)||ciInc(x.classNo,q)||ciInc(x.worker,q))
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
+  const totQty=list.reduce((s,x)=>s+(Number(x.qty)||0),0);
+  const molds=new Set(list.map(x=>x.moldNo)).size;
+  const byW={};list.forEach(x=>{const w=x.worker||'(미지정)';(byW[w]=byW[w]||{n:0,q:0});byW[w].n++;byW[w].q+=Number(x.qty)||0;});
+  const wk=Object.entries(byW).sort((a,b)=>b[1].q-a[1].q);
+  // 월별 합계 (최근 12개월)
+  const byM={};pohData.forEach(x=>{const k=String(x.date||'').slice(0,7);if(!k)return;(byM[k]=byM[k]||{n:0,q:0});byM[k].n++;byM[k].q+=Number(x.qty)||0;});
+  const months=Object.keys(byM).sort().reverse().slice(0,12);
+  const canDel=canEdit();
+  return `
+  ${pohErr?'<div class="warn-box" style="margin-bottom:12px">서버에서 발주 이력을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요. (이 PC에 임시 보관된 내역만 표시 중)</div>':''}
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${list.length}</div><div class="stat-label">${mo.replace('-','년 ')}월 발주 건수</div></div>
+    <div class="stat-card"><div class="stat-val">${totQty.toLocaleString()}</div><div class="stat-label">총 발주수량 (EA)</div></div>
+    <div class="stat-card"><div class="stat-val">${molds}</div><div class="stat-label">발주 품목 수</div></div>
+    <div class="stat-card"><div class="stat-val">${wk.filter(w=>w[0]!=='(미지정)').length}</div><div class="stat-label">생산자 수</div></div>
+  </div>
+  ${months.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">월별 합계</div><div style="display:flex;gap:8px;flex-wrap:wrap">${months.map(k=>`
+    <div onclick="pohMonth='${k}';const e=document.getElementById('poh-month');if(e)e.value='${k}';pohUpdate()" style="cursor:pointer;padding:8px 12px;border-radius:8px;border:1px solid ${k===mo?'var(--blue)':'var(--border)'};background:${k===mo?'var(--bg3)':'transparent'}">
+      <div style="font-size:12px;font-weight:700;color:${k===mo?'var(--blue)':'var(--text2)'}">${k.replace('-','.')}</div>
+      <div style="font-size:11px;color:var(--text3)">${byM[k].n}건 · ${byM[k].q.toLocaleString()}EA</div></div>`).join('')}</div></div>`:''}
+  ${wk.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">생산자별</div><div style="display:flex;gap:8px;flex-wrap:wrap">${wk.map(([w,d])=>`
+    <span style="padding:6px 12px;border-radius:20px;background:var(--bg3);font-size:12px;font-weight:600;color:var(--text)">${poEsc(w)} · ${d.n}건 · ${d.q.toLocaleString()}EA</span>`).join('')}</div></div>`:''}
+  <div class="card">
+    ${!list.length?`<div style="text-align:center;padding:40px;color:var(--text3)">${inMonth.length?'검색 결과가 없습니다':'이 달의 생산 발주 내역이 없습니다'}</div>`:`
+    <div style="overflow-x:auto"><table class="tbl" style="min-width:760px">
+      <thead><tr><th>발주일자</th><th>금형번호</th><th>품명</th><th>부품번호</th><th>발주수량</th><th>포장수량</th><th>태그</th><th>생산자</th>${canDel?'<th></th>':''}</tr></thead>
+      <tbody>${list.map(x=>`<tr>
+        <td style="font-family:monospace">${poEsc(x.date)}</td>
+        <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.moldNo)}</td>
+        <td>${poEsc(x.name)}</td>
+        <td style="font-family:monospace">${poEsc(x.classNo||'-')}</td>
+        <td style="font-weight:700">${(Number(x.qty)||0).toLocaleString()}</td>
+        <td>${x.pack?x.pack+'EA':'-'}</td>
+        <td>${x.tags?x.tags+'장':'-'}</td>
+        <td>${poEsc(x.worker||'-')}${x._local?' <span title="서버 미저장 — 이 PC에만 있음" style="color:#d42048">⚠️</span>':''}</td>
+        ${canDel?`<td><button class="btn" style="padding:4px 10px;font-size:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text3)" onclick="pohDel('${x.id}')">삭제</button></td>`:''}
+      </tr>`).join('')}</tbody></table></div>`}
+  </div>`;
+}
+async function pohDel(id){
+  if(!canEdit()){tst('관리자 로그인 후 삭제할 수 있습니다');return;}
+  const x=(pohData||[]).find(r=>r.id===id);if(!x)return;
+  if(!confirm(`${x.date} · ${x.moldNo} · ${x.qty}EA 발주 내역을 삭제할까요?`))return;
+  const ok=await cfDeletePath('srPO/'+id);
+  poPendingSet(poPendingGet().filter(r=>r.id!==id));
+  if(!ok){tst('서버에서 삭제하지 못했습니다. 다시 시도하세요');return;}
+  pohData=pohData.filter(r=>r.id!==id);
+  pohUpdate();tst('삭제했습니다');
 }
 
 // ── 발주서 ────────────────────────────────────────────────────────
