@@ -7336,7 +7336,7 @@ function poCalc(){
   const el=document.getElementById('po-sum');if(!el)return;
   const p=poPlan();
   if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
-  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
+  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+`모든 태그 ${p.pk}EA`+(p.last!==p.pk?` (발주수량이 포장수량으로 나누어떨어지지 않아 마지막 장도 ${p.pk}EA로 출력)`:''));
 }
 function poPrint(){
   const it=inv.find(x=>x.id===poId);
@@ -7346,8 +7346,8 @@ function poPrint(){
   if(!p){tst('발주수량과 포장수량을 입력하세요');return;}
   if(p.n>400){tst('태그가 너무 많습니다 (최대 400장). 포장수량을 확인하세요');return;}
   const labels=[];
-  for(let i=0;i<p.n+p.extra;i++){ // 발주분 + 여분 8장(여분은 포장수량 그대로)
-    labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:(i===p.n-1?p.last:p.pk),packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
+  for(let i=0;i<p.n+p.extra;i++){ // 발주분 + 여분 8장 — 나누어떨어지지 않아도 모든 태그를 포장수량으로 표시
+    labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:p.pk,packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
   }
   printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
 }
