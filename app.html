@@ -5355,9 +5355,23 @@ function coList(){
 }
 let lastCo=''; // 연속 등록 편의: 직전에 입력한 회사
 function coInputHtml(id,label){
+  // 선택 목록(볼보 벌크·VOLVO CKD·기존 입력 회사) + '새 회사 직접 입력'
   return `<div class="fg"><label class="fl">${label||'회사 (출고처)'}</label>
-    <input type="text" class="fi" id="${id}" list="co-list" placeholder="선택 또는 직접 입력" autocomplete="off" value="${poEsc(lastCo)}">
-    <datalist id="co-list">${coList().map(c=>`<option value="${poEsc(c)}">`).join('')}</datalist></div>`;
+    <select class="fi" id="${id}" onchange="coSelChange('${id}')">
+      <option value="">-- 선택 안함 --</option>
+      ${coList().map(c=>`<option value="${poEsc(c)}"${c===lastCo?' selected':''}>${poEsc(c)}</option>`).join('')}
+      <option value="__new__">➕ 새 회사 직접 입력</option>
+    </select>
+    <input type="text" class="fi" id="${id}-new" placeholder="새 회사 이름 입력" autocomplete="off" style="display:none;margin-top:6px"></div>`;
+}
+function coSelChange(id){
+  const s=document.getElementById(id),n=document.getElementById(id+'-new');if(!s||!n)return;
+  n.style.display=s.value==='__new__'?'block':'none';
+  if(s.value==='__new__')n.focus();
+}
+function coRead(id){
+  const s=document.getElementById(id);if(!s)return '';
+  return coNorm(s.value==='__new__'?document.getElementById(id+'-new')?.value:s.value);
 }
 
 function rManIO(){
@@ -5468,7 +5482,7 @@ function doIO2(type){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
   }
   if(type==='in')inv[idx].qty+=qty;else inv[idx].qty-=qty;
-  const _co=(type==='out')?coNorm(document.getElementById('oco')?.value):'';
+  const _co=(type==='out')?coRead('oco'):'';
   const _tx={id:Date.now(),type,iid,qty,w,ts:Date.now(),memo};
   if(_co){_tx.co=_co;lastCo=_co;}
   txs.unshift(_tx);
@@ -5568,7 +5582,7 @@ function doScanIO(){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
   }
   if(scanType==='in')inv[idx].qty+=qty;else inv[idx].qty-=qty;
-  const _sco=(scanType==='out')?coNorm(document.getElementById('sc-co')?.value):'';
+  const _sco=(scanType==='out')?coRead('sc-co'):'';
   const _stx={id:Date.now(),type:scanType,iid:scanId,qty,w,ts:Date.now(),memo:'[스캔]'+memo};
   if(_sco){_stx.co=_sco;lastCo=_sco;}
   txs.unshift(_stx);
