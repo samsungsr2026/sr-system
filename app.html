@@ -7329,13 +7329,14 @@ function poPlan(){
   const q=parseInt(poQty),pk=parseInt(poPack);
   if(!(q>0)||!(pk>0))return null;
   const n=Math.ceil(q/pk),last=q-pk*(n-1);
-  return {q,pk,n,last,pages:Math.ceil((n+1)/8)};
+  const extra=8; // 여분 태그 8칸(A4 1장 분량)
+  return {q,pk,n,last,extra,pages:Math.ceil((n+extra+1)/8)};
 }
 function poCalc(){
   const el=document.getElementById('po-sum');if(!el)return;
   const p=poPlan();
   if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
-  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 발주표 1칸 (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
+  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
 }
 function poPrint(){
   const it=inv.find(x=>x.id===poId);
@@ -7345,10 +7346,10 @@ function poPrint(){
   if(!p){tst('발주수량과 포장수량을 입력하세요');return;}
   if(p.n>400){tst('태그가 너무 많습니다 (최대 400장). 포장수량을 확인하세요');return;}
   const labels=[];
-  for(let i=0;i<p.n;i++){
-    labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:(i<p.n-1?p.pk:p.last),packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
+  for(let i=0;i<p.n+p.extra;i++){ // 발주분 + 여분 8장(여분은 포장수량 그대로)
+    labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:(i===p.n-1?p.last:p.pk),packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
   }
-  printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 (A4 ${p.pages}장)`});
+  printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
 }
 
 // ── 발주서 ────────────────────────────────────────────────────────
