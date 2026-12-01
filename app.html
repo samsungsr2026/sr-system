@@ -5194,6 +5194,7 @@ function invRowHtml(it, num){
       ${it.qty<0?'⚠️ ':''}${it.qty.toLocaleString()} <span style="font-size:11px;${it.qty<0?'color:var(--red)':'color:var(--text3)'};font-weight:400">${it.unit}</span>
     </td>
     <td style="font-family:monospace;font-size:11px;padding:11px 6px;line-height:1.5">${(()=>{const t=lastInTx(it.id);return t?new Date(t.ts).toLocaleDateString('ko',{year:'2-digit',month:'2-digit',day:'2-digit'})+'<br><span style="color:var(--text3)">+'+t.qty.toLocaleString()+it.unit+'</span>':'<span style="color:var(--text3)">-</span>';})()}</td>
+    <td style="font-size:12px;padding:11px 6px">${poCellHtml(poLatestOf(poIdx(),it.id))}</td>
     <td style="font-family:monospace;color:var(--text3)">${it.min} <span style="font-size:11px">${it.unit}</span></td>
     <td style="font-family:monospace;color:var(--text2);font-weight:500">${it.avgOut||'-'} <span style="font-size:11px;color:var(--text3)">${it.avgOut?it.unit:''}</span></td>
     <td style="font-family:monospace;color:var(--text2);font-weight:500;font-size:12px;padding:11px 6px;white-space:nowrap">${it.rubberWeight?Number(it.rubberWeight).toFixed(2):'-'}</td>
@@ -5246,7 +5247,7 @@ function rInv(){
     </div>
   </div>
   <div class="card" style="padding:0;overflow:hidden;overflow-x:auto">
-    <table class="tbl" style="min-width:1186px;table-layout:fixed">
+    <table class="tbl" style="min-width:1270px;table-layout:fixed">
       <thead><tr>
         <th style="width:44px">순번</th>
         <th style="width:180px">품명</th>
@@ -5255,6 +5256,7 @@ function rInv(){
         <th style="width:80px">제품위치</th>
         <th style="width:100px">현재 재고</th>
         <th style="white-space:nowrap;width:62px">최근 입고</th>
+        <th style="width:84px" title="가장 최근 생산 발주의 발주일자·생산자">생산 발주</th>
         <th style="width:70px">최소 기준</th>
         <th style="width:80px">월평균 출하</th>
         <th style="width:52px;padding:10px 6px">고무무게</th>
@@ -6332,6 +6334,7 @@ function rInHistBody(){
     });
   }
   list=list.slice().sort((a,b)=>b.ts-a.ts);
+  const _pidx=poIdx();
   if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다${(!isIn&&inHistCo&&inHistCo!=='__none__')?'<div style="font-size:12px;margin-top:8px">이 회사로 등록된 출고가 없습니다</div>':''}</div>`;
 
   const groups={};
@@ -6372,7 +6375,7 @@ function rInHistBody(){
         <div style="font-size:12px;color:${clr};font-weight:700">${sign}${dayTotal.toLocaleString()} · ${items.length}건</div>
       </div>
       <table class="tbl">
-        <thead><tr><th>품명</th><th>금형번호</th><th>부품번호</th><th>수량</th>${isIn?'':'<th>회사</th>'}<th>담당자</th><th>시간</th><th>메모</th></tr></thead>
+        <thead><tr><th>품명</th><th>금형번호</th><th>부품번호</th><th>수량</th>${isIn?'':'<th>회사</th>'}<th title="입출고일과 가장 가까운 생산 발주">생산 발주일자 · 생산자</th><th>담당자</th><th>시간</th><th>메모</th></tr></thead>
         <tbody>
         ${items.map(t=>{
           const it=inv.find(i=>i.id===t.iid);
@@ -6382,6 +6385,7 @@ function rInHistBody(){
             <td style="font-family:monospace;color:var(--text3);font-size:12px">${it&&it.classNo?it.classNo:'-'}</td>
             <td style="font-family:monospace;font-weight:700;color:${clr}">${sign}${t.qty}${it?it.unit:''}</td>
             ${isIn?'':`<td style="font-weight:600">${txCo(t)?poEsc(txCo(t)):'<span style="color:var(--text3)">-</span>'}</td>`}
+            <td style="font-size:12px">${poCellHtml(poNear(_pidx,t.iid,t.ts))}</td>
             <td style="color:var(--text2)">${t.w||'-'}</td>
             <td style="color:var(--text3);font-size:12px">${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
             <td style="color:var(--text3);font-size:12px">${t.memo||'-'}</td>
@@ -7500,6 +7504,52 @@ async function poFlushPending(){
   poPendingSet(left);
 }
 let pohMonth='', pohQ='', pohData=null, pohErr=false, pohAt=0;
+// ── 입출고·재고 화면에서 쓰는 생산 발주 연결(생산자·발주일자) ─────────────────
+let _poBusy=false;
+function poIdx(){ // 서버 생산 발주 이력(pohData)을 금형번호별로 묶음. 아직 없으면 불러온다
+  if(pohData===null&&!_poBusy){
+    _poBusy=true;
+    poHistLoad().catch(()=>{}).then(()=>{_poBusy=false;poViewsRefresh();});
+  }
+  const m={};
+  (pohData||[]).forEach(x=>{
+    if(!x||!x.moldNo||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')))return;
+    (m[x.moldNo]=m[x.moldNo]||[]).push(x);
+  });
+  return m;
+}
+// 입출고 일자와 발주일자를 대조해 가장 가까운 생산 발주(같은 금형번호). 같은 거리면 이전 발주 우선
+function poNear(idx,iid,ts){
+  const l=idx[iid];if(!l||!l.length)return null;
+  let best=null,bd=1e18;
+  l.forEach(x=>{
+    const d=new Date(x.date+'T00:00:00').getTime();
+    const diff=Math.abs(ts-d)-(d<=ts?1:0);
+    if(diff<bd){bd=diff;best=x;}
+  });
+  return best;
+}
+function poLatestOf(idx,iid){
+  const l=idx[iid];if(!l||!l.length)return null;
+  return l.slice().sort((x,y)=>String(y.date).localeCompare(String(x.date))||(y.ts||0)-(x.ts||0))[0];
+}
+function poCellHtml(r){
+  if(!r)return '<span style="color:var(--text3)">-</span>';
+  return `<div style="line-height:1.4"><b>${poEsc(r.date)}</b>${r.worker?`<div style="font-size:11px;color:var(--text2)">${poEsc(r.worker)}</div>`:''}</div>`;
+}
+function poViewsRefresh(){
+  try{
+    const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
+    const d=document.getElementById('d-po');if(d&&d.dataset.iid)d.innerHTML=poDetailInner(d.dataset.iid);
+    if(tab==='inv'){const ae=document.activeElement;if(!(ae&&ae.id))render();}
+  }catch(e){}
+}
+function poDetailInner(iid){
+  if(pohData===null)return '<span style="color:var(--text3);font-size:12px">불러오는 중...</span>';
+  const r=poLatestOf(poIdx(),iid);
+  if(!r)return '<span style="color:var(--text3);font-size:12px">생산 발주 내역 없음</span>';
+  return `<b style="font-size:14px">${poEsc(r.date)}</b><span style="margin-left:10px;font-size:13px">${r.worker?poEsc(r.worker):'(생산자 미지정)'}</span><span style="margin-left:10px;font-size:12px;color:var(--text3)">발주수량 ${(Number(r.qty)||0).toLocaleString()}</span>`;
+}
 function rPohist(){
   if(!pohMonth)pohMonth=poToday().slice(0,7);
   if(pohData===null||Date.now()-pohAt>60000)setTimeout(poHistLoad,0);
@@ -10983,6 +11033,10 @@ function opD(id){
       </div>
     </div>
 
+    <div style="background:var(--bg3);border-radius:8px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px">최근 생산 발주 (발주일자 · 생산자)</div>
+      <div id="d-po" data-iid="${it.id}">${poDetailInner(it.id)}</div>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
       <div style="background:var(--bg3);border-radius:8px;padding:12px 14px">
         <div style="font-size:11px;color:var(--text3);margin-bottom:8px">생산자</div>
