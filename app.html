@@ -6216,8 +6216,23 @@ let inHistFrom='';
 let inHistTo='';
 let inHistQ='';
 let histType='in'; // 'in' | 'out'
-let inHistCo=''; // 출고 이력 회사 필터 ('' = 전체, '__none__' = 미지정)
-function inHistSetCo(v){inHistCo=v;const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
+let inHistCo=''; // 출고 이력 회사 필터 ('' = 전체, '__etc__' = 기타 업체, '__none__' = 미지정, 그 외 = 볼보 벌크/VOLVO CKD)
+let inHistEtc=''; // 기타 업체 선택 시 세부 업체 ('' = 기타 업체 전체)
+function inHistSetCo(v){
+  inHistCo=v;if(v!=='__etc__')inHistEtc='';
+  const e=document.getElementById('inhist-etc');
+  if(e){e.style.display=v==='__etc__'?'block':'none';if(v!=='__etc__')e.value='';}
+  const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
+}
+function inHistSetEtc(v){inHistEtc=v;const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
+// 기타 업체 목록 = 발주서 공급업체 + 출고 내역에 이미 기록된 기타 회사(공급업체에서 삭제됐어도 이력 조회 가능)
+function inHistEtcList(){
+  const seen={},out=[];
+  const add=n=>{n=coNorm(n);if(!n)return;const k=n.toLowerCase();if(CO_DEFAULT.some(d=>d.toLowerCase()===k)||seen[k])return;seen[k]=1;out.push(n);};
+  (SUPPLIERS||[]).forEach(add);
+  (txs||[]).forEach(t=>{if(t&&t.type==='out'&&t.co)add(t.co);});
+  return out;
+}
 function histSetType(t){
   if(histType===t)return;
   histType=t;
@@ -6234,7 +6249,7 @@ function inHistSetDate(which,v){
   if(box)box.innerHTML=rInHistBody();
 }
 function inHistClear(){
-  inHistFrom='';inHistTo='';inHistQ='';inHistCo='';
+  inHistFrom='';inHistTo='';inHistQ='';inHistCo='';inHistEtc='';
   render();
 }
 function rInHist(){
@@ -6251,8 +6266,13 @@ function rInHist(){
         <label class="fl">회사 선택</label>
         <select class="fi" onchange="inHistSetCo(this.value)">
           <option value=""${inHistCo===''?' selected':''}>전체 회사</option>
-          ${coList().map(c=>`<option value="${poEsc(c)}"${inHistCo===c?' selected':''}>${poEsc(c)}</option>`).join('')}
+          ${CO_DEFAULT.map(c=>`<option value="${poEsc(c)}"${inHistCo===c?' selected':''}>${poEsc(c)}</option>`).join('')}
+          <option value="__etc__"${inHistCo==='__etc__'?' selected':''}>기타 업체 선택</option>
           <option value="__none__"${inHistCo==='__none__'?' selected':''}>(회사 미지정)</option>
+        </select>
+        <select class="fi" id="inhist-etc" onchange="inHistSetEtc(this.value)" style="display:${inHistCo==='__etc__'?'block':'none'};margin-top:6px">
+          <option value=""${inHistEtc===''?' selected':''}>-- 기타 업체 전체 --</option>
+          ${inHistEtcList().map(c=>`<option value="${poEsc(c)}"${inHistEtc===c?' selected':''}>${poEsc(c)}</option>`).join('')}
         </select>
       </div>`:`<div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
         <label class="fl">품명 / 금형번호 / 부품번호 검색</label>
@@ -6283,7 +6303,13 @@ function rInHistBody(){
     list=list.filter(t=>t.ts<=tt.getTime());
   }
   if(!isIn&&inHistCo){ // 출고: 회사별 조회
-    list=list.filter(t=>inHistCo==='__none__'?!coNorm(t.co):coNorm(t.co).toLowerCase()===inHistCo.toLowerCase());
+    const _isDef=n=>CO_DEFAULT.some(d=>d.toLowerCase()===coNorm(n).toLowerCase());
+    list=list.filter(t=>{
+      const c=coNorm(t.co);
+      if(inHistCo==='__none__')return !c;
+      if(inHistCo==='__etc__')return !!c&&!_isDef(c)&&(!inHistEtc||c.toLowerCase()===inHistEtc.toLowerCase());
+      return c.toLowerCase()===inHistCo.toLowerCase();
+    });
   }
   if(isIn&&inHistQ&&inHistQ.trim()){
     const q=inHistQ.trim().toUpperCase();
