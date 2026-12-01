@@ -6948,7 +6948,7 @@ function printBarcodes(opts){
   const printDate=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0');
 
   const sheets=parseInt(document.getElementById('print-sheets')?.value)||1;
-  const allLabels=opts?opts.labels.slice():[];
+  const allLabels=opts?(opts.slip?[opts.slip].concat(opts.labels):opts.labels.slice()):[];
   (opts?[]:bcItems).forEach(b=>{
     // 출력 목록에서 수정된 값을 그대로 사용
     const lbl={name:b.name||'',classNo:b.classNo||'',id:b.moldNo||'',printQty:b.qty||1,packUnit:b.packUnit||1,location:b.loc||''};
@@ -6961,22 +6961,18 @@ function printBarcodes(opts){
 
   const makeLabel=(it)=>{
     if(!it) return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box"></div>`;
+    if(it.slip){ // 작업자에게 잘라서 줄 발주표 (발주일자·금형번호·발주수량만)
+      const row=(k,v,last)=>`<div style="flex:1;min-height:0;${last?'':'border-bottom:1.5px solid #111;'}display:flex;overflow:hidden"><div style="width:30%;min-width:30%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#111;white-space:nowrap">${k}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#111;font-family:'Malgun Gothic',sans-serif;white-space:nowrap">${v}</div></div>`;
+      return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">${row('발주일자',it.order.date)}${row('금형번호',it.id)}${row('발주수량',Number(it.order.qty).toLocaleString()+' EA',true)}</div>`;
+    }
     const qrVal=(it.classNo||it.id||'-')+'|'+(it.order?(it.order.date+'|'+it.order.qty):printDate);
     const normal='font-weight:400';
     const bold='font-weight:700';
     return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">
-${it.order?`
-      <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1.5px solid #111;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">발주일자</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${it.order.date}</span></div>
-        <div style="flex:1.2;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1.5px solid #111;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">금형번호</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${it.id}</span></div>
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden"><span style="font-size:8px;font-weight:800;color:#111">발주수량</span><span style="font-size:13px;font-weight:900;color:#111;white-space:nowrap">${Number(it.order.qty).toLocaleString()}EA</span></div>
-      </div>
-`:`
       <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
         <div style="width:18%;min-width:18%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#111;white-space:nowrap">업체명</div>
         <div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#111">삼성 S.R</div>
       </div>
-`}
       <div style="flex:1;min-height:0;border-bottom:1.5px solid #111;display:flex;flex-shrink:1;overflow:hidden">
         <div style="width:18%;min-width:18%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#111;white-space:nowrap">품&nbsp;&nbsp;명</div>
         <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 2px">
@@ -7333,13 +7329,13 @@ function poPlan(){
   const q=parseInt(poQty),pk=parseInt(poPack);
   if(!(q>0)||!(pk>0))return null;
   const n=Math.ceil(q/pk),last=q-pk*(n-1);
-  return {q,pk,n,last,pages:Math.ceil(n/8)};
+  return {q,pk,n,last,pages:Math.ceil((n+1)/8)};
 }
 function poCalc(){
   const el=document.getElementById('po-sum');if(!el)return;
   const p=poPlan();
   if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
-  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
+  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 발주표 1칸 (A4 ${p.pages}장) — `+(p.last===p.pk?`${p.pk}EA × ${p.n}장`:(p.n>1?`${p.pk}EA × ${p.n-1}장 + ${p.last}EA × 1장`:`${p.last}EA × 1장`));
 }
 function poPrint(){
   const it=inv.find(x=>x.id===poId);
@@ -7352,7 +7348,7 @@ function poPrint(){
   for(let i=0;i<p.n;i++){
     labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:(i<p.n-1?p.pk:p.last),packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q}});
   }
-  printBarcodes({labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 태그 ${p.n}장 (A4 ${p.pages}장)`});
+  printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 (A4 ${p.pages}장)`});
 }
 
 // ── 발주서 ────────────────────────────────────────────────────────
