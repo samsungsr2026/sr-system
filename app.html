@@ -5638,7 +5638,7 @@ function rExIO(){
           <span style="font-size:11px;color:var(--text3)">담당자</span>
           <select class="fi" id="io-dw" style="width:110px;padding:6px 10px;font-size:12px">${wo}</select>
           <span style="font-size:11px;color:var(--text3);margin-left:6px">회사(출고)</span>
-          <input type="text" class="fi" id="io-co" list="co-list" placeholder="회사" autocomplete="off" value="" style="width:120px;padding:6px 10px;font-size:12px">
+          <input type="text" class="fi" id="io-co" list="co-list" placeholder="회사" autocomplete="off" value="${ioMode==='ckd'?'VOLVO CKD':'볼보 벌크'}" data-auto="1" oninput="this.dataset.auto=''" style="width:120px;padding:6px 10px;font-size:12px">
           <datalist id="co-list">${coList().map(c=>`<option value="${poEsc(c)}">`).join('')}</datalist>
         </div>
       </div>
@@ -5921,7 +5921,10 @@ function processIOData(rows,fileName){
   });
 
   pendIO=valid;
-  if(isVolvo){const _c=document.getElementById('io-co');if(_c)_c.value=(ioMode==='ckd'?'VOLVO CKD':'볼보 벌크');}
+  { // 탭에서 자동 입력된 회사는 볼보 양식일 때만 유지 (일반 양식 파일의 출고 행에는 붙이지 않음). 직접 고친 값은 그대로 둠
+    const _c=document.getElementById('io-co');
+    if(_c&&_c.dataset.auto==='1')_c.value=isVolvo?(ioMode==='ckd'?'VOLVO CKD':'볼보 벌크'):'';
+  }
 
   // ★ 새 DOM 구조: io-empty 숨기고 io-content 표시
   const emptyDiv=document.getElementById('io-empty');
