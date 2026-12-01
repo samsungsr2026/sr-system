@@ -5355,24 +5355,30 @@ function coList(){
 }
 let lastCo=''; // 연속 등록 편의: 직전에 입력한 회사
 function coInputHtml(id,label){
-  // 선택 목록(볼보 벌크·VOLVO CKD·기존 입력 회사) + '새 회사 직접 입력'
+  // 회사: 볼보 벌크 / VOLVO CKD / 기타 업체 선택(발주서에 등록된 공급업체 중 선택)
+  const isDef=CO_DEFAULT.includes(lastCo), isEtc=!!lastCo&&!isDef;
   return `<div class="fg"><label class="fl">${label||'회사 (출고처)'}</label>
     <select class="fi" id="${id}" onchange="coSelChange('${id}')">
       <option value="">-- 선택 안함 --</option>
-      ${coList().map(c=>`<option value="${poEsc(c)}"${c===lastCo?' selected':''}>${poEsc(c)}</option>`).join('')}
-      <option value="__new__">➕ 새 회사 직접 입력</option>
+      ${CO_DEFAULT.map(c=>`<option value="${poEsc(c)}"${c===lastCo?' selected':''}>${poEsc(c)}</option>`).join('')}
+      <option value="__etc__"${isEtc?' selected':''}>기타 업체 선택</option>
     </select>
-    <input type="text" class="fi" id="${id}-new" placeholder="새 회사 이름 입력" autocomplete="off" style="display:none;margin-top:6px"></div>`;
+    <select class="fi" id="${id}-etc" style="display:${isEtc?'block':'none'};margin-top:6px">
+      <option value="">-- 발주서 공급업체 선택 --</option>
+      ${(SUPPLIERS||[]).map(v=>`<option value="${poEsc(v)}"${v===lastCo?' selected':''}>${poEsc(v)}</option>`).join('')}
+    </select></div>`;
 }
 function coSelChange(id){
-  const s=document.getElementById(id),n=document.getElementById(id+'-new');if(!s||!n)return;
-  n.style.display=s.value==='__new__'?'block':'none';
-  if(s.value==='__new__')n.focus();
+  const s=document.getElementById(id),n=document.getElementById(id+'-etc');if(!s||!n)return;
+  n.style.display=s.value==='__etc__'?'block':'none';
+  if(s.value!=='__etc__')n.value='';
 }
 function coRead(id){
   const s=document.getElementById(id);if(!s)return '';
-  return coNorm(s.value==='__new__'?document.getElementById(id+'-new')?.value:s.value);
+  return coNorm(s.value==='__etc__'?document.getElementById(id+'-etc')?.value:s.value);
 }
+// 기타 업체를 골랐는데 공급업체를 안 고른 경우
+function coIncomplete(id){const s=document.getElementById(id);return !!s&&s.value==='__etc__'&&!coRead(id);}
 
 function rManIO(){
   const wo=adminOptions();
@@ -5477,6 +5483,7 @@ function doIO2(type){
   if(!qty||qty<1){tst('수량을 입력해주세요');return;}
   const idx=inv.findIndex(i=>i.id===iid);
   if(idx<0){tst('품목을 찾을 수 없습니다');return;}
+  if(type==='out'&&coIncomplete('oco')){tst('기타 업체를 선택해주세요 (발주서 공급업체)');return;}
   // 출고 시 재고 부족 경고만 표시 (음수 허용)
   if(type==='out'&&inv[idx].qty<qty){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
@@ -5577,6 +5584,7 @@ function doScanIO(){
   if(!qty||qty<1){tst('수량을 입력해주세요');return;}
   const idx=inv.findIndex(i=>i.id===scanId);
   if(idx<0){tst('품목을 찾을 수 없습니다');return;}
+  if(scanType==='out'&&coIncomplete('sc-co')){tst('기타 업체를 선택해주세요 (발주서 공급업체)');return;}
   // 출고 시 재고 부족 경고만 표시 (음수 허용)
   if(scanType==='out'&&inv[idx].qty<qty){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;

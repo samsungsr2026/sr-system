@@ -306,7 +306,9 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:im
         <select class="inp" id="out-co" onchange="coSelChange()">
           <option value="">-- 선택 안함 --</option>
         </select>
-        <input class="inp" type="text" id="out-co-new" placeholder="새 회사 이름 입력" autocomplete="off" style="display:none;margin-top:6px">
+        <select class="inp" id="out-co-etc" style="display:none;margin-top:6px">
+          <option value="">-- 발주서 공급업체 선택 --</option>
+        </select>
       </div>
       <div class="fg">
         <label class="label">메모 (선택)</label>
@@ -743,7 +745,7 @@ function switchTab(tab) {
   document.getElementById('page-' + tab).classList.add('on');
   if (tab === 'in') { setTimeout(() => document.getElementById('in-code').focus(), 100); renderInList(); }
   if (tab === 'qr') setTimeout(() => document.getElementById('qr-code').focus(), 100);
-  if (tab === 'out') { fillCoList(); setTimeout(() => document.getElementById('out-code').focus(), 100); renderOutList(); }
+  if (tab === 'out') { fillCoList(); loadPdaSuppliers(); setTimeout(() => document.getElementById('out-code').focus(), 100); renderOutList(); }
   if (tab === 'recon') setTimeout(() => document.getElementById('recon-code').focus(), 100);
 }
 
@@ -1316,32 +1318,45 @@ function adjOutQty(d) {
 
 // 출고 회사 목록: 출고 내역(tx.co)에 입력된 값을 자동 수집
 function coNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+// 발주서에 등록된 공급업체 목록 (PC의 /sr/suppliers) — 로컬에 저장해 두고 서버에서 갱신
+function pdaSuppliers() {
+  try { const a = JSON.parse(localStorage.getItem('sr-pda-suppliers') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+async function loadPdaSuppliers() {
+  try {
+    const r = await fbGet('suppliers');
+    if (Array.isArray(r) && r.length) {
+      localStorage.setItem('sr-pda-suppliers', JSON.stringify(r.filter(Boolean)));
+      const sel = document.getElementById('out-co');
+      if (sel && !outEditingTxId) { const cur = coRead(); fillCoList(cur); } // 선택 유지한 채 목록만 갱신
+    }
+  } catch (e) {}
+}
+// 회사 선택: 볼보 벌크 / VOLVO CKD / 기타 업체 선택(발주서 공급업체 중 선택)
 function fillCoList(keep) {
-  const def = ['볼보 벌크', 'VOLVO CKD']; // 기본 등록 회사
-  const seen = {}, out = [];
-  def.forEach(n => { seen[n.toLowerCase()] = 1; out.push(n); });
-  (txs || []).forEach(t => {
-    if (!t || t.type !== 'out' || !t.co) return;
-    const n = coNorm(t.co); if (!n) return;
-    const k = n.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(n); }
-  });
-  const rest = out.slice(def.length).sort((x, y) => x.localeCompare(y, 'ko'));
-  out.length = def.length; rest.forEach(r => out.push(r));
-  const sel = document.getElementById('out-co'); if (!sel) return;
-  if (keep && keep !== '__new__' && !out.some(c => c.toLowerCase() === coNorm(keep).toLowerCase())) out.push(coNorm(keep)); // 수정 중 내역의 회사가 목록에 없을 때
-  sel.innerHTML = '<option value="">-- 선택 안함 --</option>' + out.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('') + '<option value="__new__">➕ 새 회사 직접 입력</option>';
-  sel.value = keep || '';
+  const def = ['볼보 벌크', 'VOLVO CKD'];
+  const sup = pdaSuppliers().slice();
+  keep = coNorm(keep);
+  const isDef = def.some(c => c.toLowerCase() === keep.toLowerCase());
+  if (keep && !isDef && !sup.some(c => coNorm(c).toLowerCase() === keep.toLowerCase())) sup.push(keep); // 수정 중 내역의 회사가 목록에 없을 때
+  const sel = document.getElementById('out-co'), etc = document.getElementById('out-co-etc');
+  if (!sel || !etc) return;
+  sel.innerHTML = '<option value="">-- 선택 안함 --</option>' + def.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('') + '<option value="__etc__">기타 업체 선택</option>';
+  etc.innerHTML = '<option value="">-- 발주서 공급업체 선택 --</option>' + sup.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+  if (isDef) { sel.value = def.find(c => c.toLowerCase() === keep.toLowerCase()); }
+  else if (keep) { sel.value = '__etc__'; etc.value = keep; }
+  else { sel.value = ''; }
   coSelChange();
 }
 function coSelChange() {
-  const sel = document.getElementById('out-co'), nw = document.getElementById('out-co-new');
-  if (!sel || !nw) return;
-  nw.style.display = sel.value === '__new__' ? 'block' : 'none';
-  if (sel.value === '__new__') nw.focus();
+  const sel = document.getElementById('out-co'), etc = document.getElementById('out-co-etc');
+  if (!sel || !etc) return;
+  etc.style.display = sel.value === '__etc__' ? 'block' : 'none';
+  if (sel.value !== '__etc__') etc.value = '';
 }
 function coRead() {
   const sel = document.getElementById('out-co'); if (!sel) return '';
-  return coNorm(sel.value === '__new__' ? document.getElementById('out-co-new').value : sel.value);
+  return coNorm(sel.value === '__etc__' ? document.getElementById('out-co-etc').value : sel.value);
 }
 
 async function doRegOut() {
@@ -1352,6 +1367,7 @@ async function doRegOut() {
   const producer = document.getElementById('out-producer').value;
   const memo = document.getElementById('out-memo').value.trim();
   const coVal = coRead();
+  if (document.getElementById('out-co').value === '__etc__' && !coVal) { tst('기타 업체를 선택해주세요 (발주서 공급업체)'); return; }
 
   if (outEditingTxId) {
     const tx = txs.find(t => String(t.id) === String(outEditingTxId));
@@ -1442,7 +1458,6 @@ function resetOutForm() {
   document.getElementById('out-qty').value = 1;
   document.getElementById('out-producer').value = '';
   document.getElementById('out-memo').value = '';
-  document.getElementById('out-co-new').value = '';
   fillCoList();
   document.getElementById('out-found').style.display = 'none';
   document.getElementById('out-form-card').style.display = 'none';
