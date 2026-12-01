@@ -5287,7 +5287,11 @@ function rIO(){
     </div>
     <div class="io-tab${ioMode==='excel'?' on':''}" onclick="ioMode='excel';render()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
-      엑셀 업로드 (볼보 지원)
+      엑셀 업로드 (볼보 벌크)
+    </div>
+    <div class="io-tab${ioMode==='ckd'?' on':''}" onclick="ioMode='ckd';render()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      엑셀 업로드 (VOLVO CKD)
     </div>
   </div>
   ${ioMode==='manual'?rManIO():ioMode==='scan'?rScanIO():rExIO()}`;
@@ -5334,6 +5338,28 @@ function selectIOItem(type,id){
   }
   tst('✓ 선택: '+it.name);
 }
+
+// ── 출고 회사(납품처) ─ 출고 내역(tx.co)에 입력된 값을 자동으로 모아 목록을 만든다 ──────────
+function coNorm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
+const CO_DEFAULT=['볼보 벌크','VOLVO CKD']; // 기본 등록 회사 (엑셀 업로드 볼보 벌크 / VOLVO CKD)
+function coList(){
+  const seen={},out=[];
+  CO_DEFAULT.forEach(n=>{seen[n.toLowerCase()]=1;out.push(n);});
+  (txs||[]).forEach(t=>{
+    if(!t||t.type!=='out'||!t.co)return;
+    const n=coNorm(t.co);if(!n)return;
+    const k=n.toLowerCase();
+    if(!seen[k]){seen[k]=1;out.push(n);}
+  });
+  return out.slice(0,CO_DEFAULT.length).concat(out.slice(CO_DEFAULT.length).sort((x,y)=>x.localeCompare(y,'ko')));
+}
+let lastCo=''; // 연속 등록 편의: 직전에 입력한 회사
+function coInputHtml(id,label){
+  return `<div class="fg"><label class="fl">${label||'회사 (출고처)'}</label>
+    <input type="text" class="fi" id="${id}" list="co-list" placeholder="선택 또는 직접 입력" autocomplete="off" value="${poEsc(lastCo)}">
+    <datalist id="co-list">${coList().map(c=>`<option value="${poEsc(c)}">`).join('')}</datalist></div>`;
+}
+
 function rManIO(){
   const wo=adminOptions();
   return `<div class="grid2">
@@ -5374,6 +5400,7 @@ function rManIO(){
       </div>
       <div class="fg"><label class="fl">출고 수량</label><input type="number" class="fi" id="oq" placeholder="수량 입력" min="1" onfocus="this.select()"></div>
       <div class="fg"><label class="fl">담당자</label><select class="fi" id="ow">${wo}</select></div>
+      ${coInputHtml('oco')}
       <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="om" placeholder="출고 사유, 라인 번호 등"></div>
       <button class="btn bbr btn-full" onclick="doIO2('out')">✓ 출고 등록</button>
     </div>
@@ -5441,8 +5468,11 @@ function doIO2(type){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
   }
   if(type==='in')inv[idx].qty+=qty;else inv[idx].qty-=qty;
-  txs.unshift({id:Date.now(),type,iid,qty,w,ts:Date.now(),memo});
-  addLog('io',(type==='in'?'입고':'출고')+' — '+inv[idx].name, `수량: ${type==='in'?'+':'-'}${qty}${inv[idx].unit} / 담당: ${w}${memo?' / '+memo:''}`, iid);
+  const _co=(type==='out')?coNorm(document.getElementById('oco')?.value):'';
+  const _tx={id:Date.now(),type,iid,qty,w,ts:Date.now(),memo};
+  if(_co){_tx.co=_co;lastCo=_co;}
+  txs.unshift(_tx);
+  addLog('io',(type==='in'?'입고':'출고')+' — '+inv[idx].name, `수량: ${type==='in'?'+':'-'}${qty}${inv[idx].unit} / 담당: ${w}${_co?' / 회사: '+_co:''}${memo?' / '+memo:''}`, iid);
   sv();
   tst(type==='in'?`✓ 입고완료 (+${qty}${inv[idx].unit}) · 현재 ${inv[idx].qty}${inv[idx].unit}`:`✓ 출고완료 (-${qty}${inv[idx].unit}) · 현재 ${inv[idx].qty}${inv[idx].unit}`);
   // 페이지 이탈 없이 폼만 초기화 → 연속으로 여러 건 등록 가능
@@ -5485,6 +5515,7 @@ function rScanIO(){
       <div class="card-title">등록 정보</div>
       <div class="fg"><label class="fl">수량</label><input type="number" class="fi" id="sc-qty" placeholder="수량" min="1" value="1"></div>
       <div class="fg"><label class="fl">담당자</label><select class="fi" id="sc-w">${wo}</select></div>
+      ${scanType==='out'?coInputHtml('sc-co'):''}
       <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="sc-memo" placeholder="메모"></div>
       <button class="btn ${scanType==='in'?'bbg':'bbr'} btn-full" onclick="doScanIO()">✓ ${scanType==='in'?'입고':'출고'} 등록</button>
     </div>
@@ -5537,7 +5568,10 @@ function doScanIO(){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
   }
   if(scanType==='in')inv[idx].qty+=qty;else inv[idx].qty-=qty;
-  txs.unshift({id:Date.now(),type:scanType,iid:scanId,qty,w,ts:Date.now(),memo:'[스캔]'+memo});
+  const _sco=(scanType==='out')?coNorm(document.getElementById('sc-co')?.value):'';
+  const _stx={id:Date.now(),type:scanType,iid:scanId,qty,w,ts:Date.now(),memo:'[스캔]'+memo};
+  if(_sco){_stx.co=_sco;lastCo=_sco;}
+  txs.unshift(_stx);
   addLog('io',(scanType==='in'?'입고':'출고')+' — '+inv[idx].name, `수량: ${scanType==='in'?'+':'-'}${qty}${inv[idx].unit} / 담당: ${w}${memo?' / [스캔]'+memo:' [스캔]'}`, scanId);
   sv();
   tst(scanType==='in'?`✓ 입고완료 (+${qty}${inv[idx].unit}) · 현재 ${inv[idx].qty}${inv[idx].unit}`:`✓ 출고완료 (-${qty}${inv[idx].unit}) · 현재 ${inv[idx].qty}${inv[idx].unit}`);
@@ -5603,6 +5637,9 @@ function rExIO(){
         <div style="display:flex;align-items:center;gap:6px">
           <span style="font-size:11px;color:var(--text3)">담당자</span>
           <select class="fi" id="io-dw" style="width:110px;padding:6px 10px;font-size:12px">${wo}</select>
+          <span style="font-size:11px;color:var(--text3);margin-left:6px">회사(출고)</span>
+          <input type="text" class="fi" id="io-co" list="co-list" placeholder="회사" autocomplete="off" value="" style="width:120px;padding:6px 10px;font-size:12px">
+          <datalist id="co-list">${coList().map(c=>`<option value="${poEsc(c)}">`).join('')}</datalist>
         </div>
       </div>
 
@@ -5873,7 +5910,7 @@ function processIOData(rows,fileName){
       it=findInvByCode(r.matNo);
       if(it){
         valid.push({type:'out',iid:it.id,qty:r.qty,w:'',
-          memo:`[볼보출고] PO:${r.po} · ${r.desc}${r.orderDate?' · 발주일 '+r.orderDate:''}${r.delivery?' · 납기 '+r.delivery:''}`,
+          memo:`[${ioMode==='ckd'?'볼보CKD출고':'볼보출고'}] PO:${r.po} · ${r.desc}${r.orderDate?' · 발주일 '+r.orderDate:''}${r.delivery?' · 납기 '+r.delivery:''}`,
           nm:it.name,unit:it.unit,matNo:r.matNo,po:r.po,format:'volvo'});
       }else bad.push({...r,reason:'부품번호('+r.matNo+') 없음'});
     }else{
@@ -5884,6 +5921,7 @@ function processIOData(rows,fileName){
   });
 
   pendIO=valid;
+  if(isVolvo){const _c=document.getElementById('io-co');if(_c)_c.value=(ioMode==='ckd'?'VOLVO CKD':'볼보 벌크');}
 
   // ★ 새 DOM 구조: io-empty 숨기고 io-content 표시
   const emptyDiv=document.getElementById('io-empty');
@@ -5895,7 +5933,7 @@ function processIOData(rows,fileName){
   // 좌측 카드의 파일 정보 표시
   if(fileInfoDiv){
     fileInfoDiv.style.display='block';
-    const formatTxt=isVolvo?'📦 볼보 출고 형식':(isGeneral?'📄 일반 입출고 양식':'📄 데이터 파일');
+    const formatTxt=isVolvo?(ioMode==='ckd'?'📦 VOLVO CKD 출고 형식':'📦 볼보 벌크 출고 형식'):(isGeneral?'📄 일반 입출고 양식':'📄 데이터 파일');
     document.getElementById('io-filename').textContent=fileName;
     document.getElementById('io-fileformat').innerHTML=`${formatTxt} · 총 <strong>${parsed.length}행</strong> 인식됨`;
   }
@@ -6074,6 +6112,8 @@ function apIO(){
   if(!pendIO.length){tst('적용할 데이터가 없습니다');return;}
   let dw=document.getElementById('io-dw')?.value;
   if(!dw||dw==='(관리자 없음)')dw=curUser?curUser.name:'';
+  const ioCo=coNorm(document.getElementById('io-co')?.value); // 출고 행에만 적용
+  if(ioCo)lastCo=ioCo;
   let okIn=0,okOut=0,fail=0,totalInQty=0,totalOutQty=0;
   const inKindSet=new Set(), outKindSet=new Set(); // 종(품목 수) 계산용 - 같은 품목이 여러 행이어도 1종으로 집계
   pendIO.forEach((r,i)=>{
@@ -6090,7 +6130,9 @@ function apIO(){
       outKindSet.add(r.iid);
     }
     const memoPrefix=r.format==='volvo'?'':'[엑셀]';
-    txs.unshift({id:Date.now()+i,type:r.type,iid:r.iid,qty:r.qty,w:r.w||dw,ts:Date.now(),memo:memoPrefix+(r.memo||'')});
+    const _etx={id:Date.now()+i,type:r.type,iid:r.iid,qty:r.qty,w:r.w||dw,ts:Date.now(),memo:memoPrefix+(r.memo||'')};
+    if(r.type==='out'&&ioCo)_etx.co=ioCo;
+    txs.unshift(_etx);
   });
   sv();pendIO=[];
   if(okIn>0||okOut>0) addLog('io','일괄 입출고',`입고 ${okIn}건 +${totalInQty}EA / 출고 ${okOut}건 -${totalOutQty}EA${fail?' / 실패 '+fail+'건':''}`);
@@ -6149,6 +6191,8 @@ let inHistFrom='';
 let inHistTo='';
 let inHistQ='';
 let histType='in'; // 'in' | 'out'
+let inHistCo=''; // 출고 이력 회사 필터 ('' = 전체, '__none__' = 미지정)
+function inHistSetCo(v){inHistCo=v;const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
 function histSetType(t){
   if(histType===t)return;
   histType=t;
@@ -6165,7 +6209,7 @@ function inHistSetDate(which,v){
   if(box)box.innerHTML=rInHistBody();
 }
 function inHistClear(){
-  inHistFrom='';inHistTo='';inHistQ='';
+  inHistFrom='';inHistTo='';inHistQ='';inHistCo='';
   render();
 }
 function rInHist(){
@@ -6178,10 +6222,17 @@ function rInHist(){
   </div>
   <div class="card" style="margin-bottom:14px">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-      <div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
+      ${histType==='out'?`<div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
+        <label class="fl">회사 선택</label>
+        <select class="fi" onchange="inHistSetCo(this.value)">
+          <option value=""${inHistCo===''?' selected':''}>전체 회사</option>
+          ${coList().map(c=>`<option value="${poEsc(c)}"${inHistCo===c?' selected':''}>${poEsc(c)}</option>`).join('')}
+          <option value="__none__"${inHistCo==='__none__'?' selected':''}>(회사 미지정)</option>
+        </select>
+      </div>`:`<div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
         <label class="fl">품명 / 금형번호 / 부품번호 검색</label>
         <input type="text" class="fi" placeholder="검색어 입력..." value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
-      </div>
+      </div>`}
       <div class="fg" style="margin-bottom:0">
         <label class="fl">시작일</label>
         <input type="date" class="fi" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)">
@@ -6206,7 +6257,10 @@ function rInHistBody(){
     const tt=new Date(inHistTo);tt.setHours(23,59,59,999);
     list=list.filter(t=>t.ts<=tt.getTime());
   }
-  if(inHistQ&&inHistQ.trim()){
+  if(!isIn&&inHistCo){ // 출고: 회사별 조회
+    list=list.filter(t=>inHistCo==='__none__'?!coNorm(t.co):coNorm(t.co).toLowerCase()===inHistCo.toLowerCase());
+  }
+  if(isIn&&inHistQ&&inHistQ.trim()){
     const q=inHistQ.trim().toUpperCase();
     list=list.filter(t=>{
       const it=inv.find(i=>i.id===t.iid);
@@ -6216,7 +6270,7 @@ function rInHistBody(){
     });
   }
   list=list.slice().sort((a,b)=>b.ts-a.ts);
-  if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다</div>`;
+  if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다${(!isIn&&inHistCo&&inHistCo!=='__none__')?'<div style="font-size:12px;margin-top:8px">이 회사로 등록된 출고가 없습니다</div>':''}</div>`;
 
   const groups={};
   const order=[];
@@ -6256,7 +6310,7 @@ function rInHistBody(){
         <div style="font-size:12px;color:${clr};font-weight:700">${sign}${dayTotal.toLocaleString()} · ${items.length}건</div>
       </div>
       <table class="tbl">
-        <thead><tr><th>품명</th><th>금형번호</th><th>부품번호</th><th>수량</th><th>담당자</th><th>시간</th><th>메모</th></tr></thead>
+        <thead><tr><th>품명</th><th>금형번호</th><th>부품번호</th><th>수량</th>${isIn?'':'<th>회사</th>'}<th>담당자</th><th>시간</th><th>메모</th></tr></thead>
         <tbody>
         ${items.map(t=>{
           const it=inv.find(i=>i.id===t.iid);
@@ -6265,6 +6319,7 @@ function rInHistBody(){
             <td style="font-family:monospace;color:var(--blue);font-size:12px">${t.iid}</td>
             <td style="font-family:monospace;color:var(--text3);font-size:12px">${it&&it.classNo?it.classNo:'-'}</td>
             <td style="font-family:monospace;font-weight:700;color:${clr}">${sign}${t.qty}${it?it.unit:''}</td>
+            ${isIn?'':`<td style="font-weight:600">${coNorm(t.co)?poEsc(coNorm(t.co)):'<span style="color:var(--text3)">-</span>'}</td>`}
             <td style="color:var(--text2)">${t.w||'-'}</td>
             <td style="color:var(--text3);font-size:12px">${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
             <td style="color:var(--text3);font-size:12px">${t.memo||'-'}</td>
