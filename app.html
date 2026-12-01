@@ -6952,7 +6952,8 @@ function printBarcodes(opts){
   (opts?[]:bcItems).forEach(b=>{
     // 출력 목록에서 수정된 값을 그대로 사용
     const lbl={name:b.name||'',classNo:b.classNo||'',id:b.moldNo||'',printQty:b.qty||1,packUnit:b.packUnit||1,location:b.loc||''};
-    for(let i=0;i<8*sheets;i++) allLabels.push({...lbl});
+    const _po=poLastGet(lbl.id); // 생산 발주에서 입력한 적이 있으면 그 자료(발주일·수량·생산자)를 QR에 그대로 사용
+    for(let i=0;i<8*sheets;i++) allLabels.push(_po?{...lbl,order:_po}:{...lbl});
   });
 
   const pages=[];
@@ -7264,6 +7265,10 @@ window.onload=function(){
 
 // ── 생산 발주 (금형번호 검색 → 발주수량 입력 → 포장수량 단위로 제품 태그 출력) ──────────
 let poSq='', poId='', poDate='', poQty='', poPack='', poWorker='';
+// 품목별 마지막 생산 발주 정보(발주일자·수량·생산자) — 이 PC에 저장. 이후 '제품 태그' 일반 출력 시 QR에 그대로 사용
+function poLastAll(){try{return JSON.parse(localStorage.getItem('sr-po-last')||'{}')||{};}catch(e){return {};}}
+function poLastGet(id){const o=poLastAll()[id];return (o&&o.date)?o:null;}
+function poLastSet(id,o){try{const m=poLastAll();m[id]=o;localStorage.setItem('sr-po-last',JSON.stringify(m));}catch(e){}}
 function poToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function poEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 function rPorder(){
@@ -7351,6 +7356,7 @@ function poPrint(){
   for(let i=0;i<p.n+p.extra;i++){ // 발주분 + 여분 8장 — 나누어떨어지지 않아도 모든 태그를 포장수량으로 표시
     labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:p.pk,packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q,worker:poWorker}});
   }
+  poLastSet(it.id,{date:poDate,qty:p.q,worker:poWorker});
   printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''} · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
 }
 
