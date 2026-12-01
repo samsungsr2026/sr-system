@@ -7336,7 +7336,7 @@ function poCalc(){
   const el=document.getElementById('po-sum');if(!el)return;
   const p=poPlan();
   if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
-  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+`모든 태그 ${p.pk}EA`+(p.last!==p.pk?` (발주수량이 포장수량으로 나누어떨어지지 않아 마지막 장도 ${p.pk}EA로 출력)`:''));
+  el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+`모든 태그 ${p.pk}EA`+(p.last!==p.pk?` (발주수량이 포장수량으로 나누어떨어지지 않아 마지막 장도 ${p.pk}EA로 출력)`:'');
 }
 function poPrint(){
   const it=inv.find(x=>x.id===poId);
