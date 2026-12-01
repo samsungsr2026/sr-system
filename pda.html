@@ -1544,7 +1544,7 @@ async function pullOrdersFromServer() {
 setInterval(pullOrdersFromServer, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullOrdersFromServer(); });
 
-// ── QR 확인 (태그 QR: 생산 발주 "부품번호|발주일|발주수량" / 제품 태그 출력 "부품번호|출력일") ──────────────────────────
+// ── QR 확인 (태그 QR: 생산 발주 "부품번호|발주일|발주수량|생산자" / 제품 태그 출력 "부품번호|출력일") ──────────────────────────
 function doQrCheck() {
   const inp = document.getElementById('qr-code');
   const raw = inp.value.trim();
@@ -1553,9 +1553,9 @@ function doQrCheck() {
   inp.value = ''; // 확인 후 입력칸 비움 (다음 스캔 바로 가능)
 
   // 끝에 붙은 날짜(YYYY-MM-DD)를 출력일로 인식 — 구분자가 스캐너에서 달라져도 동작하도록 정규식 사용
-  let code = raw, pdate = '', oqty = '';
-  const m = raw.match(/^(.*?)[\s|]*(\d{4}-\d{2}-\d{2})(?:[\s|]+(\d+))?\s*$/);
-  if (m) { code = m[1].trim(); pdate = m[2]; oqty = m[3] || ''; }
+  let code = raw, pdate = '', oqty = '', pworker = '';
+  const m = raw.match(/^(.*?)[\s|]*(\d{4}-\d{2}-\d{2})(?:[\s|]+(\d+))?(?:[\s|]+(\S.*?))?\s*$/);
+  if (m) { code = m[1].trim(); pdate = m[2]; oqty = m[3] || ''; pworker = (m[4] || '').trim(); }
 
   const qu = code.toUpperCase();
   let list = matchInv(code);
@@ -1576,7 +1576,8 @@ function doQrCheck() {
       <div style="font-size:12px;font-weight:700;color:#8090b8">${oqty ? '발주일' : '출력일'}</div>
       <div style="font-size:26px;font-weight:900;color:#1a6bff;font-family:monospace">${escHtml(pdate)}</div>
       <div style="font-size:14px;font-weight:700;color:#1a1f35">${ago}</div>
-      ${oqty ? `<div style="font-size:16px;font-weight:800;color:#1a1f35;margin-top:6px">발주수량 ${Number(oqty).toLocaleString()}EA</div>` : ''}</div>`;
+      ${oqty ? `<div style="font-size:16px;font-weight:800;color:#1a1f35;margin-top:6px">발주수량 ${Number(oqty).toLocaleString()}EA</div>` : ''}
+      ${pworker ? `<div style="font-size:16px;font-weight:800;color:#1a1f35;margin-top:4px">생산자 ${escHtml(pworker)}</div>` : ''}</div>`;
   } else {
     dateHtml = `<div style="background:#fff4e0;border-radius:10px;padding:12px;text-align:center;margin-bottom:12px;font-size:15px;font-weight:700;color:#b36b00">출력일 없음 (이전 방식으로 출력된 태그)</div>`;
   }
