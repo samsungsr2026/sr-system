@@ -6937,6 +6937,9 @@ function clearBcPrintList(){
 }
 function printBarcodes(){
   if(!bcItems.length){tst('출력할 품목을 추가해주세요');return;}
+  // 출력 버튼을 누른 그 시점의 날짜를 QR에 넣음 (매 출력마다 새로 계산) — 형식: 부품번호|YYYY-MM-DD
+  const _now=new Date();
+  const printDate=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0');
 
   const sheets=parseInt(document.getElementById('print-sheets')?.value)||1;
   const allLabels=[];
@@ -6952,7 +6955,7 @@ function printBarcodes(){
 
   const makeLabel=(it)=>{
     if(!it) return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box"></div>`;
-    const qrVal=(it.classNo||it.id||'-');
+    const qrVal=(it.classNo||it.id||'-')+'|'+printDate;
     const normal='font-weight:400';
     const bold='font-weight:700';
     return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">
