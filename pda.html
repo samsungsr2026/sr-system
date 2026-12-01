@@ -303,8 +303,10 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:im
       </div>
       <div class="fg">
         <label class="label">회사 (출고처)</label>
-        <input class="inp" type="text" id="out-co" list="out-co-list" placeholder="선택 또는 직접 입력" autocomplete="off">
-        <datalist id="out-co-list"></datalist>
+        <select class="inp" id="out-co" onchange="coSelChange()">
+          <option value="">-- 선택 안함 --</option>
+        </select>
+        <input class="inp" type="text" id="out-co-new" placeholder="새 회사 이름 입력" autocomplete="off" style="display:none;margin-top:6px">
       </div>
       <div class="fg">
         <label class="label">메모 (선택)</label>
@@ -1314,7 +1316,7 @@ function adjOutQty(d) {
 
 // 출고 회사 목록: 출고 내역(tx.co)에 입력된 값을 자동 수집
 function coNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
-function fillCoList() {
+function fillCoList(keep) {
   const def = ['볼보 벌크', 'VOLVO CKD']; // 기본 등록 회사
   const seen = {}, out = [];
   def.forEach(n => { seen[n.toLowerCase()] = 1; out.push(n); });
@@ -1325,8 +1327,21 @@ function fillCoList() {
   });
   const rest = out.slice(def.length).sort((x, y) => x.localeCompare(y, 'ko'));
   out.length = def.length; rest.forEach(r => out.push(r));
-  const dl = document.getElementById('out-co-list');
-  if (dl) dl.innerHTML = out.map(c => `<option value="${escHtml(c)}">`).join('');
+  const sel = document.getElementById('out-co'); if (!sel) return;
+  if (keep && keep !== '__new__' && !out.some(c => c.toLowerCase() === coNorm(keep).toLowerCase())) out.push(coNorm(keep)); // 수정 중 내역의 회사가 목록에 없을 때
+  sel.innerHTML = '<option value="">-- 선택 안함 --</option>' + out.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('') + '<option value="__new__">➕ 새 회사 직접 입력</option>';
+  sel.value = keep || '';
+  coSelChange();
+}
+function coSelChange() {
+  const sel = document.getElementById('out-co'), nw = document.getElementById('out-co-new');
+  if (!sel || !nw) return;
+  nw.style.display = sel.value === '__new__' ? 'block' : 'none';
+  if (sel.value === '__new__') nw.focus();
+}
+function coRead() {
+  const sel = document.getElementById('out-co'); if (!sel) return '';
+  return coNorm(sel.value === '__new__' ? document.getElementById('out-co-new').value : sel.value);
 }
 
 async function doRegOut() {
@@ -1336,7 +1351,7 @@ async function doRegOut() {
   if (!qty || qty < 1) { tst('수량을 확인해주세요'); return; }
   const producer = document.getElementById('out-producer').value;
   const memo = document.getElementById('out-memo').value.trim();
-  const coVal = coNorm(document.getElementById('out-co').value);
+  const coVal = coRead();
 
   if (outEditingTxId) {
     const tx = txs.find(t => String(t.id) === String(outEditingTxId));
@@ -1427,7 +1442,7 @@ function resetOutForm() {
   document.getElementById('out-qty').value = 1;
   document.getElementById('out-producer').value = '';
   document.getElementById('out-memo').value = '';
-  document.getElementById('out-co').value = '';
+  document.getElementById('out-co-new').value = '';
   fillCoList();
   document.getElementById('out-found').style.display = 'none';
   document.getElementById('out-form-card').style.display = 'none';
@@ -1460,8 +1475,7 @@ function editOutTx(id) {
   const opt = Array.from(sel.options).find(o => o.value === tx.w);
   sel.value = opt ? tx.w : '';
   document.getElementById('out-memo').value = (tx.memo || '').replace(/^\[PDA\]\s*/, '');
-  fillCoList();
-  document.getElementById('out-co').value = tx.co || '';
+  fillCoList(tx.co ? coNorm(tx.co) : '');
 
   document.getElementById('btn-out-reg').textContent = '✓ 출고 수정 완료';
   document.getElementById('out-qty').focus();
