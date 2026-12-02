@@ -9033,6 +9033,34 @@ function getVendorPeriodRange(period) {
   return {from:0, to:Infinity};
 }
 
+// 업체별 납품현황: 발주서 외 출고 내역(볼보 벌크/CKD·일반 엑셀 업로드 전부 + 회사 지정된 직접 출고) 집계
+//  발주서 출고([발주출고 …])는 발주서 쪽에서 이미 집계되므로 제외. 볼보는 PO번호 단위, 그 외는 날짜 단위로 1건
+function vendorTxGroups(range){
+  const map={};
+  (txs||[]).forEach(function(t){
+    if(!t||t.type!=='out')return;
+    const memo=String(t.memo||'');
+    if(/^\[발주출고/.test(memo))return;
+    let v=txCo(t);
+    if(!v){ if(/^\[엑셀\]/.test(memo)) v='미지정'; else return; } // 엑셀 업로드 출고는 회사 미입력이어도 '미지정'으로 반영
+    const ts=t.ts||0;
+    if(ts<range.from||ts>range.to)return;
+    const pm=memo.match(/PO:\s*([^\s·]+)/);
+    const d=new Date(ts);
+    const day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const key=pm?'PO:'+pm[1]:day;
+    if(!map[v])map[v]={};
+    if(!map[v][key])map[v][key]={key:key,po:pm?pm[1]:'',ts:0,items:[]};
+    const g=map[v][key];
+    if(ts>g.ts)g.ts=ts;
+    const it=(inv||[]).find(function(i){return i.id===t.iid;})||{};
+    g.items.push({classNo:it.classNo||t.iid,name:it.name||t.iid,qty:t.qty,unit:it.unit||'EA',memo:memo});
+  });
+  const out={};
+  Object.keys(map).forEach(function(v){out[v]=Object.values(map[v]).sort(function(a,b){return b.ts-a.ts;});});
+  return out;
+}
+
 function openVendorStatDetail(vendor, period){
   period = period || vendorStatPeriod || 'all';
   const range = getVendorPeriodRange(period);
@@ -9084,21 +9112,43 @@ function openVendorStatDetail(vendor, period){
     });
   });
 
+  const vTx=(vendorTxGroups(range)[vendor])||[];
+  vTx.forEach(function(g){
+    const dt=new Date(g.ts).toLocaleDateString('ko',{year:'numeric',month:'2-digit',day:'2-digit'});
+    rows+='<tr style="background:var(--bg3)">'
+      +'<td style="font-family:monospace;font-weight:700;color:var(--green);font-size:12px">'+(g.po?'PO '+g.po:'출고')+'</td>'
+      +'<td style="font-size:12px">'+dt+'</td>'
+      +'<td style="font-size:12px;color:var(--text2)">출고 내역</td>'
+      +'<td style="text-align:center;font-size:12px;color:var(--text2)">'+g.items.length+'종</td>'
+      +'<td colspan="3" style="text-align:right"><span class="badge bg">출고완료</span></td>'
+      +'</tr>';
+    g.items.forEach(function(it){
+      rows+='<tr>'
+        +'<td style="font-size:11px;color:var(--text3);padding-left:24px">└ 부품번호: '+it.classNo+'</td>'
+        +'<td colspan="2" style="font-size:12px;font-weight:600">'+it.name+'</td>'
+        +'<td style="font-family:monospace;font-weight:700;color:var(--blue);text-align:center">'+it.qty+'</td>'
+        +'<td style="font-size:11px;color:var(--text3)">'+it.unit+'</td>'
+        +'<td style="font-size:11px;color:var(--text3)"></td>'
+        +'<td></td>'
+        +'</tr>';
+    });
+  });
+  const totCnt=vOrders.length+vTx.length;
   document.getElementById('mo-title').textContent='🏭 '+vendor+' 납품내역';
   document.getElementById('mb').innerHTML=
     periodTabs
-    +'<div style="font-size:12px;color:var(--text3);margin-bottom:10px">총 '+vOrders.length+'건</div>'
+    +'<div style="font-size:12px;color:var(--text3);margin-bottom:10px">총 '+totCnt+'건'+(vTx.length?' (발주서 '+vOrders.length+' · 출고 내역 '+vTx.length+')':'')+'</div>'
     +'<div style="overflow-x:auto">'
     +'<table class="tbl" style="min-width:560px">'
     +'<thead><tr><th>문서번호/부품번호</th><th colspan="2">품명</th><th>수량</th><th>단위</th><th>비고</th><th>상태</th></tr></thead>'
     +'<tbody>'+rows+'</tbody>'
     +'</table></div>'
-    +(vOrders.length===0?'<div style="text-align:center;padding:20px;color:var(--text3)">해당 기간 발주 내역 없음</div>':'');
+    +(totCnt===0?'<div style="text-align:center;padding:20px;color:var(--text3)">해당 기간 납품 내역 없음</div>':'');
   document.getElementById('ov').classList.add('on');
 }
 
 function rVendorStats(){
-  if(!orders.length) return '<div style="text-align:center;padding:20px;color:var(--text3)">발주 데이터 없음</div>';
+  if(!orders.length && !Object.keys(vendorTxGroups({from:0,to:Infinity})).length) return '<div style="text-align:center;padding:20px;color:var(--text3)">발주 데이터 없음</div>';
 
   // 기간 필터 탭
   const periodLabels = [
@@ -9120,7 +9170,9 @@ function rVendorStats(){
 function rVendorStatBody(){
   const range = getVendorPeriodRange(vendorStatPeriod);
   const filtered = orders.filter(function(o){ return (o.ts||0)>=range.from && (o.ts||0)<=range.to; });
-  if(!filtered.length) return '<div style="text-align:center;padding:20px;color:var(--text3)">해당 기간 발주 내역 없음</div>';
+  const txG = vendorTxGroups(range);
+  let txCnt=0; Object.keys(txG).forEach(function(v){ txCnt+=txG[v].length; });
+  if(!filtered.length && !txCnt) return '<div style="text-align:center;padding:20px;color:var(--text3)">해당 기간 발주 내역 없음</div>';
 
   const vmap={};
   filtered.forEach(function(o){
@@ -9134,13 +9186,25 @@ function rVendorStatBody(){
     }
     if(o.appliedStock) vmap[v].appliedCnt++;
   });
+  Object.keys(txG).forEach(function(v){
+    if(!vmap[v]) vmap[v]={cnt:0,items:0,lastDate:'',lastTs:0,appliedCnt:0};
+    txG[v].forEach(function(g){
+      vmap[v].cnt++;
+      vmap[v].items+=g.items.length;
+      vmap[v].appliedCnt++; // 출고 내역은 이미 재고 반영됨
+      if(g.ts>vmap[v].lastTs){
+        vmap[v].lastTs=g.ts;
+        vmap[v].lastDate=new Date(g.ts).toLocaleDateString('ko',{year:'numeric',month:'2-digit',day:'2-digit'});
+      }
+    });
+  });
   const vlist=Object.entries(vmap).sort(function(a,b){return b[1].cnt-a[1].cnt;});
   const maxCnt=vlist.length?vlist[0][1].cnt:1;
   let rows='';
   vlist.forEach(function(entry){
     const v=entry[0], d=entry[1];
     const pct=Math.round(d.cnt/maxCnt*100);
-    const tot=Math.round(d.cnt/filtered.length*100);
+    const tot=Math.round(d.cnt/(filtered.length+txCnt)*100);
     const venc=v.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
     rows+='<tr style="cursor:pointer" onclick="openVendorStatDetail(&quot;'+venc+'&quot;,&quot;'+vendorStatPeriod+'&quot;)">'
       +'<td style="font-weight:700;color:var(--blue)">'+v+' <span style="font-size:11px;color:var(--text3)">▶</span></td>'
@@ -9295,7 +9359,7 @@ function rStats(){
   <div class="card" style="margin-bottom:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div class="card-title" style="margin-bottom:0">🏭 업체별 납품현황</div>
-      <div style="font-size:12px;color:var(--text3)">발주서 기준 · 총 ${orders.length}건</div>
+      <div style="font-size:12px;color:var(--text3)">발주서 + 볼보 엑셀 등 출고 내역 기준</div>
     </div>
     ${rVendorStats()}
   </div>
