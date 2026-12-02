@@ -7088,9 +7088,9 @@ function printBarcodes(opts){
 
   const makeLabel=(it)=>{
     if(!it) return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box"></div>`;
-    if(it.slip){ // 작업자에게 잘라서 줄 발주표 (발주일자·금형번호·발주수량만)
+    if(it.slip){ // 작업자에게 잘라서 줄 발주표 (발주일자·금형번호·발주수량·생산자)
       const row=(k,v,last)=>`<div style="flex:1;min-height:0;${last?'':'border-bottom:1.5px solid #111;'}display:flex;overflow:hidden"><div style="width:30%;min-width:30%;border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#111;white-space:nowrap">${k}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#111;font-family:'Malgun Gothic',sans-serif;white-space:nowrap">${v}</div></div>`;
-      return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">${row('발주일자',it.order.date)}${row('금형번호',it.id)}${row('발주수량',Number(it.order.qty).toLocaleString()+' EA',true)}</div>`;
+      return `<div style="border:2px solid #111;background:#fff;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column">${row('발주일자',it.order.date)}${row('금형번호',it.id)}${row('발주수량',Number(it.order.qty).toLocaleString()+' EA',!it.order.worker)}${it.order.worker?row('생산자',poEsc(it.order.worker),true):''}</div>`;
     }
     const qrVal=(it.classNo||it.id||'-')+'|'+(it.order?(it.order.date+'|'+it.order.qty+(it.order.worker?'|'+it.order.worker:'')):printDate);
     const normal='font-weight:400';
@@ -7483,7 +7483,7 @@ function poPrint(){
     labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:p.pk,packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q,worker:poWorker}});
   }
   poLastSet(it.id,{date:poDate,qty:p.q,worker:poWorker});
-  printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''} · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
+  printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q,worker:poWorker||''}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''} · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
   poSaveRecord({id:poNewId(),moldNo:it.id,name:it.name||'',classNo:it.classNo||'',date:poDate,qty:p.q,pack:p.pk,tags:p.n,worker:poWorker||'',ts:Date.now()});
 }
 
