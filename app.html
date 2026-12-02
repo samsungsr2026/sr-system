@@ -8998,6 +8998,7 @@ function pstatMonthNav(dir){ const d=new Date(pstatMonthRef); d.setMonth(d.getMo
 
 // ── 통계 / 리포트 ─────────────────────────────────────────────
 let statsRange = '6'; // 최근 N개월
+let statsAttPeriod = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');})(); // 통계 > 사람별 근태 현황 기간 (YYYY-MM / YYYY / 'all')
 function getVendorPeriodRange(period) {
   const now = new Date();
   if(period==='all') return {from:0, to:Infinity};
@@ -9299,6 +9300,11 @@ function rStats(){
     ${rVendorStats()}
   </div>
 
+  <!-- 사람별 근태 현황 -->
+  <div class="card" style="margin-bottom:16px">
+    ${rStatsAttendance()}
+  </div>
+
   <div class="grid2">
     <!-- 품목별 입출고 Top10 -->
     <div class="card">
@@ -9344,6 +9350,147 @@ function rStats(){
       </div>
     </div>
   </div>`;
+}
+
+// ── 통계 > 사람별 근태 현황 (근태신청 데이터 기준, 거부 건 제외 · 승인대기 포함) ──
+function statsAttList(){
+  const p=statsAttPeriod||'all';
+  return (attendanceReqs||[]).filter(a=>{
+    if((a.status||'pending')==='rejected')return false;
+    if(p==='all')return true;
+    return (a.date||'').slice(0,p.length)===p;
+  });
+}
+function statsAttAgg(list){
+  const cols=['연차','반차','조퇴','지각','외출','기타'];
+  const hourTypes=['반차','조퇴','지각','외출'];
+  const mk=()=>({cnt:{},hrs:{},miss:{},잔업:0,특근:0,total:0,pend:0});
+  const by={}, tot=mk();
+  list.forEach(a=>{
+    const n=a.name||'-';
+    if(!by[n])by[n]=mk();
+    const t=a.type||'기타';
+    [by[n],tot].forEach(o=>{
+      if(t==='잔업'||t==='특근')o[t]+=parseFloat(a.hours)||0;
+      else{
+        const k=cols.includes(t)?t:'기타';
+        o.cnt[k]=(o.cnt[k]||0)+1;
+        if(hourTypes.includes(k)){
+          const h=parseFloat(a.hours);
+          if(h>0)o.hrs[k]=(o.hrs[k]||0)+h;
+          else o.miss[k]=(o.miss[k]||0)+1;
+        }
+      }
+      o.total++;
+      if((a.status||'pending')==='pending')o.pend++;
+    });
+  });
+  const names=Object.keys(by).sort((x,y)=>x.localeCompare(y,'ko'));
+  return {cols,hourTypes,by,tot,names};
+}
+function statsAttPeriodLabel(p){
+  if(!p||p==='all')return '전체 기간';
+  if(p.length===4)return p+'년 전체';
+  const [y,m]=p.split('-');return y+'년 '+parseInt(m,10)+'월';
+}
+function rStatsAttendance(){
+  const all=(attendanceReqs||[]).filter(a=>(a.status||'pending')!=='rejected');
+  const curM=attYm(new Date());
+  const mSet=new Set(all.map(a=>(a.date||'').slice(0,7)).filter(x=>x.length===7));
+  mSet.add(curM);
+  if(statsAttPeriod&&statsAttPeriod.length===7)mSet.add(statsAttPeriod);
+  const ySet=new Set([...mSet].map(m=>m.slice(0,4)));
+  const months=[...mSet].sort().reverse(), years=[...ySet].sort().reverse();
+  const opt=(v,l)=>`<option value="${v}" ${statsAttPeriod===v?'selected':''}>${l}</option>`;
+  const sel=`<select class="fi" style="width:auto;flex:0 0 auto" onchange="statsAttPeriod=this.value;render()">
+    <optgroup label="월별">${months.map(m=>opt(m,statsAttPeriodLabel(m))).join('')}</optgroup>
+    <optgroup label="연도별">${years.map(y=>opt(y,y+'년 전체')).join('')}</optgroup>
+    ${opt('all','전체 기간')}
+  </select>`;
+  const head=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <div class="card-title" style="margin-bottom:0">🗓️ 사람별 근태 현황</div>
+    <span style="font-size:12px;color:var(--text3)">근태신청 기준 · 승인대기 포함 · 거부 제외</span>
+    <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      ${sel}
+      <button class="btn bbg" onclick="dlStatsAttendanceXlsx()">📥 엑셀 다운로드</button>
+    </div>
+  </div>`;
+  const list=statsAttList();
+  if(!list.length)return head+`<div style="text-align:center;padding:20px;color:var(--text3)">${statsAttPeriodLabel(statsAttPeriod)} 근태 내역 없음</div>`;
+  const {cols,hourTypes,by,tot,names}=statsAttAgg(list);
+  const r1=v=>Math.round(v*10)/10;
+  const val=(o,c)=>{
+    if(!o.cnt[c])return 0;
+    if(c==='연차')return o.cnt[c]+'일';
+    if(hourTypes.includes(c)){
+      const h=o.hrs[c]?r1(o.hrs[c])+'h':'';
+      const m=o.miss[c]?`<span style="font-size:10px;color:var(--text3)"> ${h?'+':''}시간미입력 ${o.miss[c]}건</span>`:'';
+      return h+m;
+    }
+    return o.cnt[c]+'건';
+  };
+  const cell=v=>v?v:'<span style="color:var(--text3)">-</span>';
+  const th='padding:7px 8px;font-size:12px;font-weight:700;color:var(--text2);background:var(--bg3);border-bottom:1px solid var(--border);text-align:center;white-space:nowrap';
+  const td='padding:7px 8px;font-size:13px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap';
+  const row=(label,o,isTot)=>`<tr${isTot?' style="background:var(--blue-bg)"':''}>
+    <td style="${td};text-align:left;font-weight:${isTot?700:600}">${label}</td>
+    ${cols.map(c=>`<td style="${td}${isTot?';font-weight:700':''}">${cell(val(o,c))}</td>`).join('')}
+    <td style="${td};color:var(--purple)${isTot?';font-weight:700':''}">${cell(o.잔업?r1(o.잔업)+'h':0)}</td>
+    <td style="${td};color:var(--green)${isTot?';font-weight:700':''}">${cell(o.특근?r1(o.특근)+'h':0)}</td>
+    <td style="${td};font-weight:700">${o.total}건${o.pend?`<span style="font-size:10px;color:var(--amber)"> (대기 ${o.pend})</span>`:''}</td>
+  </tr>`;
+  return head+`<div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;min-width:640px">
+      <thead><tr>
+        <th style="${th};text-align:left">이름</th>
+        ${cols.map(c=>`<th style="${th}">${c}</th>`).join('')}
+        <th style="${th};color:var(--purple)">잔업</th>
+        <th style="${th};color:var(--green)">특근</th>
+        <th style="${th}">신청 건수</th>
+      </tr></thead>
+      <tbody>
+        ${names.map(n=>row(n,by[n],false)).join('')}
+        ${row('합계 ('+names.length+'명)',tot,true)}
+      </tbody>
+    </table>
+  </div>`;
+}
+function dlStatsAttendanceXlsx(){
+  if(typeof XLSX==='undefined'){tst('엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요');return;}
+  const list=statsAttList();
+  if(!list.length){tst('해당 기간 근태 내역이 없습니다');return;}
+  const {cols,hourTypes,by,tot,names}=statsAttAgg(list);
+  const r1=v=>Math.round(v*10)/10;
+  const label=statsAttPeriodLabel(statsAttPeriod);
+  // 시트1: 사람별 요약
+  const hdr=['이름','연차(일)'];
+  hourTypes.forEach(c=>{hdr.push(c+'(건)');hdr.push(c+'(시간)');});
+  hdr.push('기타(건)','잔업(시간)','특근(시간)','신청 건수','승인대기 건수');
+  const sumRow=(n,o)=>{
+    const r=[n,o.cnt['연차']||0];
+    hourTypes.forEach(c=>{r.push(o.cnt[c]||0);r.push(r1(o.hrs[c]||0));});
+    r.push(o.cnt['기타']||0,r1(o.잔업),r1(o.특근),o.total,o.pend);
+    return r;
+  };
+  const aoa1=[['사람별 근태 현황 — '+label],['근태신청 기준 · 승인대기 포함 · 거부 제외 · 다운로드: '+new Date().toLocaleString('ko')],[],hdr];
+  names.forEach(n=>aoa1.push(sumRow(n,by[n])));
+  aoa1.push(sumRow('합계 ('+names.length+'명)',tot));
+  const ws1=XLSX.utils.aoa_to_sheet(aoa1);
+  ws1['!cols']=hdr.map((h,i)=>({wch:i===0?14:Math.max(9,h.length*2)}));
+  ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:hdr.length-1}},{s:{r:1,c:0},e:{r:1,c:hdr.length-1}}];
+  // 시트2: 상세 내역
+  const stLabel={pending:'승인대기',approved:'승인'};
+  const det=list.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko')||(a.date||'').localeCompare(b.date||''));
+  const aoa2=[['이름','날짜','구분','시작','종료','시간','사유','상태']];
+  det.forEach(a=>aoa2.push([a.name||'',a.date||'',a.type||'',a.timeFrom||'',a.timeTo||'',(parseFloat(a.hours)>0?r1(parseFloat(a.hours)):''),a.reason||'',stLabel[a.status||'pending']||a.status||'']));
+  const ws2=XLSX.utils.aoa_to_sheet(aoa2);
+  ws2['!cols']=[{wch:12},{wch:12},{wch:8},{wch:8},{wch:8},{wch:8},{wch:24},{wch:10}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws1,'사람별 요약');
+  XLSX.utils.book_append_sheet(wb,ws2,'상세 내역');
+  const fp=(statsAttPeriod&&statsAttPeriod!=='all')?statsAttPeriod:'전체';
+  XLSX.writeFile(wb,'근태현황_'+fp+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  tst('📥 근태 현황 엑셀 저장 완료');
 }
 
 function dlStatsCSV(){
