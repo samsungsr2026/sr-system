@@ -7457,7 +7457,27 @@ function poSelHtml(){
     </div>
     <div id="po-sum" style="background:var(--bg3);border-radius:8px;padding:12px;font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;min-height:20px"></div>
     <button class="btn" style="background:var(--blue);color:#fff;padding:12px 26px;font-size:15px;font-weight:800" onclick="poPrint()">🏷️ 태그 출력 창 열기</button>
+    <button class="btn" id="po-confirm-btn" style="background:var(--green);color:#fff;padding:12px 26px;font-size:15px;font-weight:800;margin-left:8px" onclick="poConfirm()">✅ 발주 확인 (태그 없이)</button>
   </div>`;
+}
+// 태그 출력 없이 생산 발주만 등록 (발주 이력·금일 생산 현황에 바로 반영)
+let _poConfirmBusy=false;
+async function poConfirm(){
+  if(_poConfirmBusy)return;
+  const it=inv.find(x=>x.id===poId);
+  if(!it){tst('품목을 먼저 선택하세요');return;}
+  if(!poDate){tst('발주일자를 입력하세요');return;}
+  const q=parseInt(poQty),pk=parseInt(poPack);
+  if(!(q>0)){tst('발주수량을 입력하세요');return;}
+  if(!confirm(`태그 출력 없이 생산 발주를 등록할까요?\n\n${it.id} · 발주일자 ${poDate} · ${q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''}`))return;
+  _poConfirmBusy=true;
+  const b=document.getElementById('po-confirm-btn');if(b)b.disabled=true;
+  const rec={id:poNewId(),moldNo:it.id,name:it.name||'',classNo:it.classNo||'',date:poDate,qty:q,pack:pk>0?pk:0,tags:0,worker:poWorker||'',ts:Date.now()};
+  poLastSet(it.id,{date:poDate,qty:q,worker:poWorker});
+  const ok=await poSaveRecord(rec);
+  if(pohData)pohData.push(ok?rec:{...rec,_local:true});
+  _poConfirmBusy=false;if(b)b.disabled=false;
+  if(ok)tst(`✅ ${it.id} 생산 발주 등록 완료 (${q.toLocaleString()}EA)`);
 }
 function poPlan(){
   const q=parseInt(poQty),pk=parseInt(poPack);
