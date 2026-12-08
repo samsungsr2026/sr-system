@@ -7682,16 +7682,17 @@ function dpoSet(mode){dpoMode=mode;dpoOff=0;dpoUpdate();}
 function dpoShift(d){dpoOff=Math.min(0,dpoOff+d);dpoUpdate();}
 function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoInner();const b=document.getElementById('dprod-body');if(b)b.innerHTML=dprodInner();}
 // ── 생산 발주 작업 목록(작업자별) + 금형번호별 생산 완료 체크 ──────────────────
-// 기간 안의 발주 전부 + 그 이전 30일 이내 발주 중 아직 완료 체크 안 된 것(이월)
+// 기간 안의 발주 전부 + 그 이전 30일 이내 발주(이월, 완료 포함)
 function poWorkList(from,to){
   const lim=dpoYmd(new Date(new Date(to+'T00:00:00').getTime()-30*86400000));
   const by={};
   (pohData||[]).forEach(x=>{
     const d=String(x.date||'');
     if(!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>to)return;
-    if(d>=from||(!x.done&&d>=lim))(by[x.worker]=by[x.worker]||[]).push(Object.assign({},x,{_carry:d<from}));
+    // 완료 체크한 건도 사라지지 않게(실수 시 되돌릴 수 있도록) 30일 동안은 계속 표시 — 미완료가 위, 완료는 아래
+    if(d>=lim)(by[x.worker]=by[x.worker]||[]).push(Object.assign({},x,{_carry:d<from}));
   });
-  Object.keys(by).forEach(w=>by[w].sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.ts||0)-(b.ts||0)));
+  Object.keys(by).forEach(w=>by[w].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.date).localeCompare(String(b.date))||(a.ts||0)-(b.ts||0)));
   return by;
 }
 function poDoneBox(x){
