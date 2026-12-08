@@ -7416,7 +7416,7 @@ function poRecentInner(){
   const l=pohData.filter(x=>String(x.date||'')>=from&&String(x.date||'')<=poToday())
     .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
   if(!l.length)return head+'<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">최근 1주일 발주 내역이 없습니다</div>';
-  return head+`<div style="max-height:520px;overflow-y:auto"><table class="tbl">
+  return head+`<div style="max-height:calc(100vh - 230px);overflow-y:auto"><table class="tbl">
     <thead><tr><th>발주일자</th><th>금형번호</th><th>생산자</th><th style="text-align:right">발주수량</th></tr></thead>
     <tbody>${l.map(x=>`<tr>
       <td style="font-family:monospace;font-size:12px;color:var(--text3);white-space:nowrap">${poEsc(String(x.date).slice(5))}</td>
