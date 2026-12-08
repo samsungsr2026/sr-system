@@ -5059,19 +5059,7 @@ function rDash(){
         <div class="card-title" style="margin-bottom:0">🏭 금일 생산 현황</div>
         <button class="btn" style="padding:5px 12px;font-size:12px;background:var(--green-bg);color:var(--green);border:1px solid rgba(13,158,114,.3)" onclick="go('prodview')">조회 →</button>
       </div>
-      ${prodWorkers.length?`<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">
-        ${prodWorkers.map(w=>{
-          const escP=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-          const entries=prodByWorker[w];
-          return `<div style="background:var(--bg3);border-radius:10px;padding:12px 14px">
-            <div style="font-size:12px;color:var(--text3);font-weight:600;margin-bottom:8px">${escP(w)} <span style="opacity:.6">· ${entries.length}건</span></div>
-            ${entries.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
-              <span style="font-size:16px;font-weight:800;color:var(--green);font-family:monospace">${escP(p.moldNo)}</span>
-              <span style="font-size:10px;color:var(--text3);white-space:nowrap;margin-left:8px">${new Date(p.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</span>
-            </div>`).join('')}
-          </div>`;
-        }).join('')}
-      </div>`:`<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">아직 등록된 생산 현황이 없습니다 (PDA 단말기에서 등록)</div>`}
+      <div id="dprod-body">${dprodInner()}</div>
     </div>
   </div>
 
@@ -7692,7 +7680,47 @@ function dpoEnsure(){
 }
 function dpoSet(mode){dpoMode=mode;dpoOff=0;dpoUpdate();}
 function dpoShift(d){dpoOff=Math.min(0,dpoOff+d);dpoUpdate();}
-function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoInner();}
+function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoInner();const b=document.getElementById('dprod-body');if(b)b.innerHTML=dprodInner();}
+// 금일 생산 현황: 생산 발주(작업자별 발주 품목) + PDA 등록분을 작업자별로 묶어 표시
+// 오늘 발주가 있으면 오늘 것, 없으면 그 작업자의 최근(30일 이내) 발주일 품목을 표시
+function dprodInner(){
+  const esc=poEsc;
+  const today=poToday();
+  const d0=new Date().setHours(0,0,0,0);
+  const lim=dpoYmd(new Date(d0-30*86400000));
+  const pda={};
+  (production||[]).filter(p=>p.ts>=d0).forEach(p=>{(pda[p.worker]=pda[p.worker]||[]).push(p);});
+  Object.keys(pda).forEach(w=>pda[w].sort((a,b)=>a.ts-b.ts));
+  const po={};
+  (pohData||[]).forEach(x=>{
+    const d=String(x.date||'');
+    if(!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today||d<lim)return;
+    const w=po[x.worker]||(po[x.worker]={date:'',list:[]});
+    if(d>w.date){w.date=d;w.list=[x];}else if(d===w.date)w.list.push(x);
+  });
+  const workers=[...new Set([...Object.keys(po),...Object.keys(pda)])].sort((a,b)=>{
+    const ta=po[a]&&po[a].date===today?0:1, tb=po[b]&&po[b].date===today?0:1;
+    return ta-tb||a.localeCompare(b,'ko');
+  });
+  if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다 (생산 발주 또는 PDA 등록 시 표시)'}</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">${workers.map(w=>{
+    const o=po[w], e=pda[w]||[];
+    const tot=o?o.list.reduce((s,x)=>s+(Number(x.qty)||0),0):0;
+    const isToday=o&&o.date===today;
+    const dl=o?(isToday?'<span style="color:var(--green);font-weight:700">오늘 발주</span>':(Number(o.date.slice(5,7))+'.'+Number(o.date.slice(8))+' 발주')):'';
+    return `<div style="background:var(--bg3);border-radius:10px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px">
+        <span style="font-size:13px;color:var(--text);font-weight:700">${esc(w)}</span>
+        <span style="font-size:11px;color:var(--text3);white-space:nowrap">${o?dl+' · '+o.list.length+'건 · '+tot.toLocaleString()+'EA':''}</span>
+      </div>
+      ${o?o.list.sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;gap:8px">
+        <span style="min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span></span>
+        <span style="font-size:12px;font-weight:700;font-family:monospace;color:var(--text2);white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}EA</span>
+      </div>`).join(''):''}
+      ${e.length?`<div style="font-size:11px;color:var(--text3);margin-top:${o?6:0}px">PDA 등록: ${e.map(p=>`<b style="font-family:monospace;color:var(--blue)">${esc(p.moldNo)}</b> ${new Date(p.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}`).join(' · ')}</div>`:''}
+    </div>`;
+  }).join('')}</div>`;
+}
 function dpoInner(){
   dpoEnsure();
   const r=dpoRange();
