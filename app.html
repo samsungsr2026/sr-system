@@ -5075,10 +5075,10 @@ function rDash(){
     </div>
   </div>
 
-  <div style="margin-bottom:16px">
-    <div class="card" style="border-color:rgba(26,107,255,.2)">
+  <div class="grid2">
+    <div class="card" style="border-color:rgba(26,107,255,.2);margin-bottom:0">
       <div class="card-title" style="margin-bottom:14px">📊 입출고 현황 요약</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
         ${(()=>{
           const d0=new Date().setHours(0,0,0,0);
           const w0=Date.now()-7*24*60*60*1000;
@@ -5089,7 +5089,7 @@ function rDash(){
             const outQ=txs.filter(function(t){return t.type==='out'&&t.ts>=p.from;}).reduce(function(s,t){return s+t.qty;},0);
             const inCnt=txs.filter(function(t){return t.type==='in'&&t.ts>=p.from;}).length;
             const outCnt=txs.filter(function(t){return t.type==='out'&&t.ts>=p.from;}).length;
-            return '<div style="background:var(--bg3);border-radius:10px;padding:14px 16px">'
+            return '<div style="background:var(--bg3);border-radius:10px;padding:12px">'
               +'<div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px">'+p.label+'</div>'
               +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
                 +'<span style="font-size:12px;color:var(--green)">⬇ 입고</span>'
@@ -5104,6 +5104,7 @@ function rDash(){
         })()}
       </div>
     </div>
+    <div class="card" style="border-color:rgba(109,79,207,.25);margin-bottom:0" id="dpo-card">${dpoInner()}</div>
   </div>
   <div class="grid2">
     <div>
@@ -7647,6 +7648,65 @@ async function pohDel(id){
   if(!ok){tst('서버에서 삭제하지 못했습니다. 다시 시도하세요');return;}
   pohData=pohData.filter(r=>r.id!==id);
   pohUpdate();tst('삭제했습니다');
+}
+
+// ── 대시보드: 생산 발주 현황 (일·주·월 단위, ◀▶ 기간 이동) ─────────────────
+let dpoMode='week', dpoOff=0, _dpoWait=false;
+function dpoYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dpoRange(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const W=['일','월','화','수','목','금','토'];
+  const md=d=>(d.getMonth()+1)+'.'+d.getDate()+'('+W[d.getDay()]+')';
+  if(dpoMode==='day'){
+    const d=new Date(t);d.setDate(d.getDate()+dpoOff);
+    return {from:dpoYmd(d),to:dpoYmd(d),label:d.getFullYear()+'. '+md(d)};
+  }
+  if(dpoMode==='month'){
+    const a=new Date(t.getFullYear(),t.getMonth()+dpoOff,1), b=new Date(a.getFullYear(),a.getMonth()+1,0);
+    return {from:dpoYmd(a),to:dpoYmd(b),label:a.getFullYear()+'년 '+(a.getMonth()+1)+'월'};
+  }
+  const a=new Date(t);a.setDate(a.getDate()-((a.getDay()+6)%7)+dpoOff*7); // 월요일 시작
+  const b=new Date(a);b.setDate(b.getDate()+6);
+  return {from:dpoYmd(a),to:dpoYmd(b),label:md(a)+' ~ '+md(b)};
+}
+function dpoEnsure(){
+  if(pohData!==null&&Date.now()-pohAt<300000)return;
+  if(_poBusy){ // 다른 화면에서 불러오는 중이면 끝난 뒤 다시 그림
+    if(!_dpoWait){_dpoWait=true;setTimeout(()=>{_dpoWait=false;if(pohData!==null)dpoUpdate();else dpoEnsure();},1500);}
+    return;
+  }
+  _poBusy=true;
+  poHistLoad().catch(()=>{}).then(()=>{_poBusy=false;dpoUpdate();});
+}
+function dpoSet(mode){dpoMode=mode;dpoOff=0;dpoUpdate();}
+function dpoShift(d){dpoOff=Math.min(0,dpoOff+d);dpoUpdate();}
+function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoInner();}
+function dpoInner(){
+  dpoEnsure();
+  const r=dpoRange();
+  const tabBtn=(m,l)=>`<button class="btn" style="padding:4px 10px;font-size:12px;${dpoMode===m?'background:var(--purple);color:#fff;border:1px solid var(--purple)':'background:var(--bg3);color:var(--text2);border:1px solid var(--border)'}" onclick="dpoSet('${m}')">${l}</button>`;
+  const navBtn=(d,l,dis)=>`<button class="btn" style="padding:4px 9px;font-size:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);${dis?'opacity:.35;cursor:default':''}" ${dis?'disabled':''} onclick="dpoShift(${d})">${l}</button>`;
+  const head=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <div class="card-title" style="margin-bottom:0">🏷️ 생산 발주 현황</div>
+      <div style="display:flex;gap:4px;align-items:center">${tabBtn('day','일')}${tabBtn('week','주')}${tabBtn('month','월')}
+        <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--purple-bg);color:var(--purple);border:1px solid rgba(109,79,207,.3);margin-left:4px" onclick="go('pohist')">전체 →</button></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
+      ${navBtn(-1,'◀',false)}<span style="font-size:13px;font-weight:700;color:var(--text);min-width:170px;text-align:center">${r.label}${dpoOff===0?' <span style="font-size:11px;color:var(--purple)">(현재)</span>':''}</span>${navBtn(1,'▶',dpoOff>=0)}
+    </div>`;
+  if(pohData===null)return head+'<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">불러오는 중...</div>';
+  const list=pohData.filter(x=>{const d=String(x.date||'');return d>=r.from&&d<=r.to;})
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
+  const tot=list.reduce((s,x)=>s+(Number(x.qty)||0),0);
+  const molds=new Set(list.map(x=>x.moldNo)).size;
+  const stat=(v,l,c)=>`<div style="background:var(--bg3);border-radius:10px;padding:10px 12px"><div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px">${l}</div><div style="font-family:monospace;font-weight:800;font-size:16px;color:${c}">${v}</div></div>`;
+  return head+`${pohErr?'<div style="font-size:11px;color:var(--red);margin-bottom:8px">⚠️ 서버에서 불러오지 못해 이 PC 임시 보관분만 표시 중</div>':''}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+      ${stat(list.length+'건','발주 건수','var(--purple)')}${stat(tot.toLocaleString(),'발주수량 (EA)','var(--text)')}${stat(molds+'종','품목 수','var(--blue)')}
+    </div>
+    ${list.length?`<div style="max-height:170px;overflow-y:auto"><table class="tbl"><thead><tr><th>발주일자</th><th>금형번호</th><th>수량</th><th>생산자</th></tr></thead><tbody>
+      ${list.map(x=>`<tr onclick="go('pohist')"><td style="font-family:monospace;font-size:12px;color:var(--text3)">${poEsc(String(x.date).slice(5))}</td><td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.moldNo)}</td><td style="font-family:monospace;font-weight:600">${(Number(x.qty)||0).toLocaleString()}</td><td style="color:var(--text2)">${poEsc(x.worker||'-')}</td></tr>`).join('')}
+    </tbody></table></div>`:'<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">이 기간의 생산 발주 내역이 없습니다</div>'}`;
 }
 
 // ── 발주서 ────────────────────────────────────────────────────────
