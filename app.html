@@ -7735,7 +7735,7 @@ function dprodInner(){
       </div>
       ${l.map(x=>`<div style="display:flex;align-items:center;margin-bottom:5px;gap:8px;${x.done?'opacity:.55':''}">
         ${poDoneBox(x)}
-        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${x._carry?` <span style="font-size:10px;color:var(--amber);font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주 이월</span>`:''}</span>
+        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${x._carry?` <span style="font-size:10px;color:var(--amber);font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}</span>
         <span style="font-size:12px;font-weight:700;font-family:monospace;color:var(--text2);white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}EA</span>
       </div>`).join('')}
       ${e.length?`<div style="font-size:11px;color:var(--text3);margin-top:${l.length?6:0}px">PDA 등록: ${e.map(p=>`<b style="font-family:monospace;color:var(--blue)">${esc(p.moldNo)}</b> ${new Date(p.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}`).join(' · ')}</div>`:''}
@@ -10021,7 +10021,7 @@ function rProdView(){
         <thead><tr><th style="width:56px">완료</th><th>발주일자</th><th>금형번호</th><th>품명</th><th>발주수량</th><th>완료 처리</th></tr></thead>
         <tbody>${l.map(x=>`<tr style="${x.done?'opacity:.55':''}">
           <td style="text-align:center">${poDoneBox(x)}</td>
-          <td style="font-family:monospace;white-space:nowrap">${escP(x.date)}${x._carry?' <span style="font-size:10px;color:var(--amber);font-weight:700">이월</span>':''}</td>
+          <td style="font-family:monospace;white-space:nowrap">${escP(x.date)}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--green);${x.done?'text-decoration:line-through':''}">${escP(x.moldNo)}</td>
           <td>${escP(x.name||'')}</td>
           <td style="font-family:monospace;font-weight:700">${(Number(x.qty)||0).toLocaleString()}</td>
