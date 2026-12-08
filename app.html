@@ -7422,14 +7422,26 @@ function poSearch(val,ev){
   const ex=list.filter(i=>String(i.id).toUpperCase()===poSq.trim().toUpperCase());
   if(ev&&ev.key==='Enter'&&(list.length===1||ex.length===1)){poPick((ex[0]||list[0]).id);return;}
   if(!list.length){box.innerHTML='<div style="text-align:center;padding:16px;color:var(--text3)">검색 결과 없음</div>';return;}
-  box.innerHTML=list.slice(0,30).map(it=>`
+  // 최근 생산 발주일자 표시용 — 이력이 없거나 1분 지났으면 불러온 뒤 검색 결과를 다시 그림
+  if((pohData===null||Date.now()-pohAt>60000)&&!_poBusy){
+    _poBusy=true;
+    poHistLoad().catch(()=>{}).then(()=>{_poBusy=false;if(tab==='porder'&&poSq.trim())poSearch(poSq);});
+  }
+  const pIdx=pohData===null?null:poIdx();
+  box.innerHTML=list.slice(0,30).map(it=>{
+    const lp=pIdx?poLatestOf(pIdx,it.id):null;
+    const lastHtml=pIdx===null?'<span style="color:var(--text3)">최근 발주 확인 중...</span>'
+      :lp?`최근 발주 <b style="font-family:monospace;color:var(--purple)">${poEsc(lp.date)}</b> · ${(Number(lp.qty)||0).toLocaleString()}EA${lp.worker?' · '+poEsc(lp.worker):''}`
+      :'<span style="color:var(--text3)">생산 발주 내역 없음</span>';
+    return `
     <div onclick="poPick('${it.id}')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--border);cursor:pointer">
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:700;color:var(--text)">${poEsc(it.name)}</div>
         <div style="font-size:11px;color:var(--text3)">금형번호: <b style="font-family:monospace;color:var(--blue)">${poEsc(it.id)}</b> | 부품번호: ${poEsc(it.classNo||'-')} | 포장단위: ${it.packUnit?it.packUnit+'EA':'-'}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px">${lastHtml}</div>
       </div>
       <span style="font-size:12px;font-weight:700;color:var(--blue)">선택</span>
-    </div>`).join('');
+    </div>`;}).join('');
 }
 function poPick(id){
   const it=inv.find(x=>x.id===id);if(!it)return;
