@@ -7538,7 +7538,7 @@ function shipWarnHtml(l){
   const m=shipStats().months;
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
       <div class="card-title" style="margin-bottom:0;color:var(--red)">⚠️ 출하 경고 <span style="font-size:12px;font-weight:600">(${l.length}품목)</span></div>
-      <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3)" onclick="go('alert')">재고 알림 →</button></div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${dpoLongBtn()}<button class="btn" style="padding:4px 10px;font-size:12px;background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3)" onclick="go('alert')">재고 알림 →</button></div></div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:10px">${m[2].label} 출하량이 ${m[1].label} 대비 50% 이하로 줄어든 품목입니다</div>
     <div style="max-height:260px;overflow-y:auto"><table class="tbl">
       <thead><tr><th>금형번호</th><th>품명</th><th style="text-align:right">${m[1].label}</th><th style="text-align:right">${m[2].label}</th><th style="text-align:right">비율</th></tr></thead>
@@ -7550,8 +7550,45 @@ function shipWarnHtml(l){
         <td style="font-family:monospace;text-align:right;font-weight:700;color:var(--red)">${x.rate}%</td>
       </tr>`).join('')}</tbody></table></div>`;
 }
+// 장기 미출고: 출고 기록이 있는 품목 중 마지막 출고가 5개월 이상 지난 품목 (출고 기록이 아예 없는 품목은 제외)
+let _longCache={key:'',list:[]}, dpoLongView=false;
+function shipLongList(){
+  const key=new Date().toDateString()+'|'+(txs||[]).length+'|'+((txs&&txs[0]&&txs[0].ts)||0)+'|'+(inv||[]).length;
+  if(_longCache.key===key)return _longCache.list;
+  const last={};
+  (txs||[]).forEach(t=>{if(t.type==='out'&&t.ts&&(!last[t.iid]||t.ts>last[t.iid]))last[t.iid]=t.ts;});
+  const n=new Date(), lim=new Date(n.getFullYear(),n.getMonth()-5,n.getDate()).getTime();
+  const list=Object.keys(last).filter(iid=>last[iid]<lim).map(iid=>{
+    const it=inv.find(i=>i.id===iid);
+    return it&&!isStop(it)?{iid,name:it.name||'',qty:Number(it.qty)||0,unit:it.unit||'EA',last:last[iid],mon:Math.floor((Date.now()-last[iid])/(30.44*86400000))}:null;
+  }).filter(Boolean).sort((a,b)=>a.last-b.last);
+  _longCache={key,list};
+  return list;
+}
+function dpoLongBtn(){
+  const n=shipLongList().length;
+  if(!n)return '';
+  return `<button class="btn" style="padding:4px 10px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="dpoLongView=true;dpoUpdate()">📦 장기 미출고 <b>${n}</b></button>`;
+}
+function shipLongHtml(){
+  const l=shipLongList();
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <div class="card-title" style="margin-bottom:0">📦 장기 미출고 <span style="font-size:12px;font-weight:600;color:var(--text3)">(${l.length}품목)</span></div>
+      <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="dpoLongView=false;dpoUpdate()">← 돌아가기</button></div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">마지막 출고 후 5개월 이상 출고가 없는 품목입니다 (오래된 순)</div>
+    ${!l.length?'<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">해당 품목이 없습니다</div>':
+    `<div style="max-height:260px;overflow-y:auto"><table class="tbl">
+      <thead><tr><th>금형번호</th><th>품명</th><th>마지막 출고</th><th style="text-align:right">경과</th><th style="text-align:right">현재 재고</th></tr></thead>
+      <tbody>${l.map(x=>`<tr onclick="opD('${poEsc(x.iid)}')">
+        <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.iid)}</td>
+        <td style="color:var(--text2);font-size:12px">${poEsc(x.name)}</td>
+        <td style="font-family:monospace;font-size:12px;white-space:nowrap">${dpoYmd(new Date(x.last))}</td>
+        <td style="font-family:monospace;text-align:right;color:var(--amber);font-weight:700">${x.mon}개월</td>
+        <td style="font-family:monospace;text-align:right">${x.qty.toLocaleString()}</td>
+      </tr>`).join('')}</tbody></table></div>`}`;
+}
 // 대시보드 오른쪽 카드: 출하 경고가 있으면 경고, 없으면 생산 발주 현황
-function dpoCardInner(){dpoEnsure();const w=shipWarnList();return w.length?shipWarnHtml(w):dpoInner();}
+function dpoCardInner(){dpoEnsure();if(dpoLongView)return shipLongHtml();const w=shipWarnList();return w.length?shipWarnHtml(w):dpoInner();}
 function dpoCardBorder(){return shipWarnList().length?'rgba(212,32,72,.45)':'rgba(109,79,207,.25)';}
 // ── 대시보드: 생산 발주 현황 (일·주·월 단위, ◀▶ 기간 이동) ─────────────────
 let dpoMode='week', dpoOff=0, _dpoWait=false;
@@ -7668,7 +7705,7 @@ function dpoInner(){
   const head=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
       <div class="card-title" style="margin-bottom:0">🏷️ 생산 발주 현황</div>
       <div style="display:flex;gap:4px;align-items:center">${tabBtn('day','일')}${tabBtn('week','주')}${tabBtn('month','월')}
-        <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--purple-bg);color:var(--purple);border:1px solid rgba(109,79,207,.3);margin-left:4px" onclick="go('pohist')">전체 →</button></div>
+        <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--purple-bg);color:var(--purple);border:1px solid rgba(109,79,207,.3);margin-left:4px" onclick="go('pohist')">전체 →</button>${dpoLongBtn()?'<span style="margin-left:4px">'+dpoLongBtn()+'</span>':''}</div>
     </div>
     <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
       ${navBtn(-1,'◀',false)}<span style="font-size:13px;font-weight:700;color:var(--text);min-width:170px;text-align:center">${r.label}${dpoOff===0?' <span style="font-size:11px;color:var(--purple)">(현재)</span>':''}</span>${navBtn(1,'▶',dpoOff>=0)}
