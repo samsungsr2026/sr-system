@@ -140,6 +140,16 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 <div class="toast" id="toast"></div>
 
 <script>
+// 페이지 버전: 수정 배포할 때마다 바꿈. 폰에 예전 페이지가 캐시돼 있으면 서버 최신본과 비교해 자동 새로고침
+const LEAVE_VER = '2026-12-09b';
+(async()=>{
+  try{
+    const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});
+    const t=await r.text();
+    const m=t.match(/LEAVE_VER = '([^']+)'/);
+    if(m&&m[1]!==LEAVE_VER&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1]);
+  }catch(e){}
+})();
 const FB = 'https://samsumgsr-b2757-default-rtdb.asia-southeast1.firebasedatabase.app';
 // 신청 구분. 반차·조퇴·외출·지각은 시간 입력, 연차·결근·병가는 기간(여러 날) 입력 가능
 const TYPES = ['연차','반차','조퇴','외출','지각','결근','병가'];
