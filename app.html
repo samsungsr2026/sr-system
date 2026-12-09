@@ -6400,7 +6400,7 @@ function rAlert(){
         <th>생산자</th>
         <th>제품위치</th>
         <th>현재 재고</th>
-        ${shipMonths().map(m=>'<th style="text-align:right">'+m.label+' 출하</th>').join('')}
+        <th style="text-align:right" title="${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label+' 출고 합계 ÷ 3';})()}">월평균 출하<br><span style="font-size:10px;font-weight:500">(${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label;})()})</span></th>
         <th>부족량</th>
         <th>상태</th>
       </tr></thead>
@@ -6416,7 +6416,7 @@ function rAlert(){
           <td style="color:var(--text2)">${i.producer||'-'}</td>
           <td style="color:var(--text2);font-size:12px">${i.location||'-'}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--red)">${i.qty.toLocaleString()}${i.unit}</td>
-          ${shipOf(i.id).map((q,k)=>`<td style="font-family:monospace;text-align:right;color:${k===2?'var(--text)':'var(--text2)'};${k===2?'font-weight:700':''}">${q.toLocaleString()}</td>`).join('')}
+          <td style="font-family:monospace;text-align:right;color:var(--text2)">${Math.round(shipOf(i.id).reduce((a,b)=>a+b,0)/3).toLocaleString()}${i.unit}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--red)">-${Math.max(i.min-i.qty,0)}${i.unit}</td>
           <td><span class="badge br">부족</span></td>
         </tr>`).join('')}
@@ -6436,7 +6436,7 @@ function rAlert(){
         <th>생산자</th>
         <th>제품위치</th>
         <th>현재 재고</th>
-        ${shipMonths().map(m=>'<th style="text-align:right">'+m.label+' 출하</th>').join('')}
+        <th style="text-align:right" title="${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label+' 출고 합계 ÷ 3';})()}">월평균 출하<br><span style="font-size:10px;font-weight:500">(${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label;})()})</span></th>
         <th>여유량</th>
         <th>상태</th>
       </tr></thead>
@@ -6452,7 +6452,7 @@ function rAlert(){
           <td style="color:var(--text2)">${i.producer||'-'}</td>
           <td style="color:var(--text2);font-size:12px">${i.location||'-'}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--amber)">${i.qty.toLocaleString()}${i.unit}</td>
-          ${shipOf(i.id).map((q,k)=>`<td style="font-family:monospace;text-align:right;color:${k===2?'var(--text)':'var(--text2)'};${k===2?'font-weight:700':''}">${q.toLocaleString()}</td>`).join('')}
+          <td style="font-family:monospace;text-align:right;color:var(--text2)">${Math.round(shipOf(i.id).reduce((a,b)=>a+b,0)/3).toLocaleString()}${i.unit}</td>
           <td style="font-family:monospace;color:var(--text2)">${Math.max(i.qty-i.min,0)}${i.unit}</td>
           <td><span class="badge ba">주의</span></td>
         </tr>`).join('')}
