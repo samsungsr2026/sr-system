@@ -11291,10 +11291,10 @@ function opD(id){
         </div>
       </div>
       <div style="background:var(--bg3);border-radius:8px;padding:12px 14px">
-        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">월평균 출하</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px" title="직전 3개월 출고 합계 ÷ 3 (자동 계산)">월평균 출하 <span style="color:var(--blue)">· 자동 ${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label;})()}</span></div>
         <div style="display:flex;align-items:center;gap:6px">
-          <input type="number" id="edit-avg" value="${it.avgOut||0}" min="0"
-            style="width:80px;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;color:var(--text);font-size:16px;font-weight:700;font-family:monospace;outline:none">
+          <input type="number" id="edit-avg" value="${Math.round(shipOf(it.id).reduce((a,b)=>a+b,0)/3)}" min="0" readonly title="직전 3개월 출고 실적으로 자동 계산됩니다"
+            style="width:80px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 8px;color:var(--text);font-size:16px;font-weight:700;font-family:monospace;outline:none;cursor:default">
           <span style="font-size:12px;color:var(--text3)">${it.unit}</span>
         </div>
       </div>
