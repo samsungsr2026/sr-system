@@ -7531,7 +7531,7 @@ function shipWarnList(){
   const st_=shipStats();
   return Object.keys(st_.by).map(iid=>{const b=st_.by[iid];return {iid,prev:b[1],last:b[2]};})
     .filter(x=>x.prev>0&&x.last<=x.prev*0.5)
-    .map(x=>{const it=inv.find(i=>i.id===x.iid);return Object.assign(x,{name:it?it.name:'',unit:it?it.unit:'EA',rate:Math.round(x.last/x.prev*100)});})
+    .map(x=>{const it=inv.find(i=>i.id===x.iid);return Object.assign(x,{name:it?it.name:'',loc:it?(it.location||''):'',unit:it?it.unit:'EA',rate:Math.round(x.last/x.prev*100)});})
     .sort((a,b)=>(b.prev-b.last)-(a.prev-a.last));
 }
 function shipWarnHtml(l){
@@ -7541,10 +7541,11 @@ function shipWarnHtml(l){
       <div style="display:flex;gap:4px;flex-wrap:wrap">${dpoLongBtn()}<button class="btn" style="padding:4px 10px;font-size:12px;background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3)" onclick="go('alert')">재고 알림 →</button></div></div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:10px">${m[2].label} 출하량이 ${m[1].label} 대비 50% 이하로 줄어든 품목입니다</div>
     <div style="max-height:260px;overflow-y:auto"><table class="tbl">
-      <thead><tr><th>금형번호</th><th>품명</th><th style="text-align:right">${m[1].label}</th><th style="text-align:right">${m[2].label}</th><th style="text-align:right">비율</th></tr></thead>
+      <thead><tr><th>금형번호</th><th>품명</th><th>위치</th><th style="text-align:right">${m[1].label}</th><th style="text-align:right">${m[2].label}</th><th style="text-align:right">비율</th></tr></thead>
       <tbody>${l.map(x=>`<tr onclick="opD('${poEsc(x.iid)}')">
         <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.iid)}</td>
         <td style="color:var(--text2);font-size:12px">${poEsc(x.name)}</td>
+        <td style="font-family:monospace;font-size:12px;color:var(--text2);white-space:nowrap">${poEsc(x.loc||'-')}</td>
         <td style="font-family:monospace;text-align:right">${x.prev.toLocaleString()}</td>
         <td style="font-family:monospace;text-align:right;font-weight:700;color:var(--red)">${x.last.toLocaleString()}</td>
         <td style="font-family:monospace;text-align:right;font-weight:700;color:var(--red)">${x.rate}%</td>
@@ -7560,7 +7561,7 @@ function shipLongList(){
   const n=new Date(), lim=new Date(n.getFullYear(),n.getMonth()-5,n.getDate()).getTime();
   const list=(inv||[]).filter(it=>it&&it.id&&!isStop(it)&&!(last[it.id]>=lim)).map(it=>{
     const t=last[it.id]||0;
-    return {iid:it.id,name:it.name||'',qty:Number(it.qty)||0,unit:it.unit||'EA',last:t,mon:t?Math.floor((Date.now()-t)/(30.44*86400000)):null};
+    return {iid:it.id,name:it.name||'',loc:it.location||'',qty:Number(it.qty)||0,unit:it.unit||'EA',last:t,mon:t?Math.floor((Date.now()-t)/(30.44*86400000)):null};
   }).sort((a,b)=>(a.last?0:1)-(b.last?0:1)||a.last-b.last||String(a.iid).localeCompare(String(b.iid),'ko',{numeric:true}));
   _longCache={key,list};
   return list;
@@ -7578,10 +7579,11 @@ function shipLongHtml(){
     <div style="font-size:12px;color:var(--text2);margin-bottom:10px">마지막 출고 후 5개월 이상 지난 품목 <b>${l.filter(x=>x.last).length}</b> · 출고 기록 없는 품목 <b>${l.filter(x=>!x.last).length}</b> (생산 중단 제외)</div>
     ${!l.length?'<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">해당 품목이 없습니다</div>':
     `<div style="max-height:320px;overflow-y:auto"><table class="tbl">
-      <thead><tr><th>금형번호</th><th>품명</th><th>마지막 출고</th><th style="text-align:right">경과</th><th style="text-align:right">현재 재고</th></tr></thead>
+      <thead><tr><th>금형번호</th><th>품명</th><th>위치</th><th>마지막 출고</th><th style="text-align:right">경과</th><th style="text-align:right">현재 재고</th></tr></thead>
       <tbody>${l.map(x=>`<tr onclick="opD('${poEsc(x.iid)}')">
         <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.iid)}</td>
         <td style="color:var(--text2);font-size:12px">${poEsc(x.name)}</td>
+        <td style="font-family:monospace;font-size:12px;color:var(--text2);white-space:nowrap">${poEsc(x.loc||'-')}</td>
         <td style="font-family:monospace;font-size:12px;white-space:nowrap;${x.last?'':'color:var(--text3)'}">${x.last?dpoYmd(new Date(x.last)):'기록 없음'}</td>
         <td style="font-family:monospace;text-align:right;color:var(--amber);font-weight:700">${x.last?x.mon+'개월':'-'}</td>
         <td style="font-family:monospace;text-align:right">${x.qty.toLocaleString()}</td>
