@@ -7799,6 +7799,25 @@ async function poToggleDone(id,el){
   if(tab==='prodview')render();
   if(tab==='pohist')pohUpdate();
 }
+// ── 금일 생산 현황용 근태 표시 (근태신청 기준, 거부 건 제외 · 승인대기 포함) ──
+function prodAttOf(name,from,to){
+  return (attendanceReqs||[]).filter(a=>a.name===name&&(a.status||'pending')!=='rejected'&&String(a.date||'')>=from&&String(a.date||'')<=to)
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+function prodAttNames(from,to){
+  const wk=new Set(typeof WK!=='undefined'?WK:[]);
+  return [...new Set((attendanceReqs||[]).filter(a=>wk.has(a.name)&&(a.status||'pending')!=='rejected'&&String(a.date||'')>=from&&String(a.date||'')<=to).map(a=>a.name))];
+}
+function prodAttBadges(list,withDate){
+  return list.map(a=>{
+    const t=a.type||'기타';
+    const c=t==='연차'?['var(--red-bg, #fde8ec)','var(--red)']:isAttOT(t)?['var(--blue-bg)','var(--blue)']:['var(--amber-bg, #fff4e0)','var(--amber)'];
+    const tm=isAttOT(t)?(a.hours?' '+a.hours+'h':''):(a.timeFrom&&a.timeTo?' '+a.timeFrom+'~'+a.timeTo:(a.time?' '+a.time:''));
+    const d=withDate?Number(String(a.date).slice(5,7))+'.'+Number(String(a.date).slice(8))+' ':'';
+    const pend=(a.status||'pending')==='pending';
+    return `<span title="${poEsc(t+(a.reason?' · '+a.reason:'')+(pend?' (승인대기)':''))}" style="display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:${c[0]};color:${c[1]};white-space:nowrap;margin:1px 2px">${poEsc(d+t+tm)}${pend?' <span style="font-weight:500;opacity:.8">대기</span>':''}</span>`;
+  }).join('');
+}
 // 대시보드 금일 생산 현황: 생산 발주(오늘 발주 + 미완료 이월) + PDA 등록분을 작업자별로 표시
 function dprodInner(){
   const esc=poEsc;
@@ -7808,14 +7827,14 @@ function dprodInner(){
   (production||[]).filter(p=>p.ts>=d0).forEach(p=>{(pda[p.worker]=pda[p.worker]||[]).push(p);});
   Object.keys(pda).forEach(w=>pda[w].sort((a,b)=>a.ts-b.ts));
   const po=poWorkList(today,today);
-  const workers=[...new Set([...Object.keys(po),...Object.keys(pda)])].sort((a,b)=>a.localeCompare(b,'ko'));
+  const workers=[...new Set([...Object.keys(po),...Object.keys(pda),...prodAttNames(today,today)])].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다 (생산 발주 또는 PDA 등록 시 표시)'}</div>`;
   return `<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">${workers.map(w=>{
-    const l=po[w]||[], e=pda[w]||[];
+    const l=po[w]||[], e=pda[w]||[], at=prodAttOf(w,today,today);
     const dn=l.filter(x=>x.done).length;
     return `<div style="background:var(--bg3);border-radius:10px;padding:12px 14px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px">
-        <span style="font-size:13px;color:var(--text);font-weight:700">${esc(w)}</span>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:${l.length||e.length?8:0}px;gap:8px">
+        <span style="font-size:13px;color:var(--text);font-weight:700">${esc(w)} ${prodAttBadges(at,false)}</span>
         <span style="font-size:11px;color:var(--text3);white-space:nowrap">${l.length?'완료 '+dn+'/'+l.length:''}</span>
       </div>
       ${l.map(x=>`<div style="display:flex;align-items:center;margin-bottom:5px;gap:8px;${x.done?'opacity:.55':''}">
@@ -10094,6 +10113,8 @@ function rProdView(){
   const pvTo=dpoYmd(new Date(end-86400000)), pvFrom=dpoYmd(new Date(start));
   const poBy=poWorkList(pvFrom,pvTo);
   const poWorkers=Object.keys(poBy).sort((a,b)=>a.localeCompare(b,'ko'));
+  const pvMulti=pvFrom!==pvTo;
+  const attOnly=prodAttNames(pvFrom,pvTo).filter(n=>!poBy[n]).sort((a,b)=>a.localeCompare(b,'ko'));
   const poAll=[].concat(...poWorkers.map(w=>poBy[w]));
   const poDone=poAll.filter(x=>x.done).length;
   const poHtml=pohData===null?`<div class="card" style="margin-bottom:16px"><div style="text-align:center;padding:20px;color:var(--text3)">생산 발주 불러오는 중...</div></div>`
@@ -10101,7 +10122,7 @@ function rProdView(){
     ${!poWorkers.length?`<div class="card" style="margin-bottom:16px"><div style="text-align:center;padding:20px;color:var(--text3)">이 기간의 생산 발주가 없습니다</div></div>`:
     poWorkers.map(w=>{const l=poBy[w];const dn=l.filter(x=>x.done).length;const tq=l.reduce((s,x)=>s+(Number(x.qty)||0),0);return `
     <div class="card" style="margin-bottom:14px">
-      <div class="card-title">${escP(w)} <span style="color:var(--text3);font-weight:500">· ${l.length}건 · ${tq.toLocaleString()}EA · 완료 ${dn}/${l.length}</span></div>
+      <div class="card-title">${escP(w)} <span style="color:var(--text3);font-weight:500">· ${l.length}건 · ${tq.toLocaleString()}EA · 완료 ${dn}/${l.length}</span> ${prodAttBadges(prodAttOf(w,pvFrom,pvTo),pvMulti)}</div>
       <div style="overflow-x:auto"><table class="tbl">
         <thead><tr><th style="width:56px">완료</th><th>발주일자</th><th>금형번호</th><th>품명</th><th>발주수량</th><th>완료 처리</th>${canEdit()?'<th></th>':''}</tr></thead>
         <tbody>${l.map(x=>`<tr style="${x.done?'opacity:.55':''}">
@@ -10114,7 +10135,10 @@ function rProdView(){
           ${canEdit()?`<td>${poDelBtn(x.id)}</td>`:''}
         </tr>`).join('')}</tbody>
       </table></div>
-    </div>`;}).join('')}`;
+    </div>`;}).join('')}
+    ${attOnly.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">🗓️ 근태 (발주 없는 생산자)</div>
+      ${attOnly.map(n=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border)"><b style="font-size:13px;min-width:60px">${escP(n)}</b>${prodAttBadges(prodAttOf(n,pvFrom,pvTo),pvMulti)}</div>`).join('')}
+    </div>`:''}`;
 
   return `
   <div class="page-title">금일 생산현황</div>
