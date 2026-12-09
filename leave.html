@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1b4b">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>근태 신청서 - 삼성SR</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'Malgun Gothic',sans-serif;background:#f0f2f8;color:#1a1f35;min-height:100vh;font-size:16px;padding-bottom:30px}
+.topbar{background:linear-gradient(135deg,#0d1b4b,#1a3a8f);color:#fff;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.topbar-title{font-size:20px;font-weight:800;letter-spacing:.04em}
+.topbar-sub{font-size:12px;opacity:.75;margin-top:3px}
+.wrap{padding:14px;max-width:560px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.label{font-size:14px;font-weight:700;color:#4a5270;margin-bottom:7px;display:block}
+.label .req{color:#d42048}
+.inp{width:100%;background:#f0f2f8;border:1.5px solid #cdd3e8;border-radius:10px;padding:13px;font-size:16px;color:#1a1f35;outline:none;font-family:inherit;-webkit-appearance:none;appearance:none}
+.inp:focus{border-color:#1a6bff;background:#fff}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238090b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.fg{margin-bottom:16px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tbtn{border:1.5px solid #cdd3e8;background:#f0f2f8;border-radius:10px;padding:12px 2px;font-size:15px;font-weight:700;color:#4a5270;cursor:pointer;font-family:inherit}
+.tbtn.on{background:#1a6bff;border-color:#1a6bff;color:#fff}
+.seg{display:flex;gap:7px}
+.seg .tbtn{flex:1}
+.row{display:flex;gap:6px;align-items:center}
+.row .inp{flex:1;min-width:0;padding:13px 8px}
+.row span{color:#8090b8;font-weight:700}
+.hint{font-size:13px;color:#1a6bff;font-weight:700;margin-top:7px;min-height:1em}
+.sub{font-size:12px;color:#8090b8;margin-top:6px}
+.chk{display:flex;align-items:center;gap:7px;font-size:14px;color:#4a5270;margin-top:9px}
+.chk input{width:18px;height:18px}
+.sig-wrap{position:relative;border:1.5px dashed #9aa6c8;border-radius:10px;background:#fff;height:170px;touch-action:none}
+.sig-wrap canvas{width:100%;height:100%;display:block;border-radius:10px;touch-action:none}
+.sig-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b8c0d8;font-size:15px;pointer-events:none}
+.sig-clear{position:absolute;right:8px;top:8px;border:none;background:#e8ecf6;color:#4a5270;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.btn{width:100%;padding:17px;border-radius:12px;font-size:18px;font-weight:800;border:none;cursor:pointer;font-family:inherit}
+.btn-go{background:#1a6bff;color:#fff;box-shadow:0 3px 12px rgba(26,107,255,.35)}
+.btn-go:disabled{background:#9aa6c8;box-shadow:none}
+.btn-sub{background:#fff;color:#1a6bff;border:1.5px solid #1a6bff;margin-top:10px;font-size:16px;padding:14px}
+.done{text-align:center;padding:30px 18px}
+.done-ic{font-size:56px;margin-bottom:10px}
+.done-t{font-size:22px;font-weight:800;margin-bottom:8px}
+.done-d{font-size:15px;color:#4a5270;line-height:1.7}
+.sum{background:#f0f2f8;border-radius:10px;padding:14px;margin-top:16px;text-align:left;font-size:15px;line-height:1.8}
+.hist-item{border-bottom:1px solid #e8ecf6;padding:10px 0;font-size:14px}
+.hist-item:last-child{border-bottom:none}
+.st{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;margin-right:6px}
+.st.pending{background:#fff3d6;color:#c07800}
+.st.approved{background:#edfaf4;color:#0d9e72}
+.st.rejected{background:#fce8ed;color:#d42048}
+.st.inbox{background:#e8f0ff;color:#1a6bff}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1a1f35;color:#fff;padding:13px 20px;border-radius:12px;font-size:15px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:999;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-title">🗓️ 근태 신청서</div>
+  <div class="topbar-sub">삼성SR · 작성 후 [신청] 버튼을 누르면 담당자에게 전달됩니다</div>
+</div>
+
+<div class="wrap" id="form-view">
+  <div class="card">
+    <div class="fg">
+      <label class="label">이름 <span class="req">*</span></label>
+      <select class="inp" id="f-name"><option value="">-- 불러오는 중 --</option></select>
+    </div>
+
+    <div class="fg">
+      <label class="label">구분 <span class="req">*</span></label>
+      <div class="types" id="f-types"></div>
+    </div>
+
+    <div class="fg" id="half-wrap" style="display:none">
+      <label class="label">반차 구분 <span class="req">*</span></label>
+      <div class="seg">
+        <button type="button" class="tbtn" data-half="오전" onclick="setHalf('오전')">오전 반차</button>
+        <button type="button" class="tbtn" data-half="오후" onclick="setHalf('오후')">오후 반차</button>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label class="label">날짜 <span class="req">*</span></label>
+      <input class="inp" type="date" id="f-date" onchange="updRange()">
+      <div id="range-wrap" style="display:none;margin-top:10px">
+        <label class="label" style="font-weight:600">종료일 (여러 날일 때만)</label>
+        <input class="inp" type="date" id="f-date-to" onchange="updRange()">
+        <label class="chk"><input type="checkbox" id="f-skip-we" checked onchange="updRange()"> 토·일 제외</label>
+        <div class="hint" id="range-info"></div>
+      </div>
+    </div>
+
+    <div class="fg" id="time-wrap" style="display:none">
+      <label class="label">시간 (시작 ~ 종료)</label>
+      <div class="row">
+        <select class="inp" id="f-hf" onchange="updHours()"><option value="">시</option></select><span>:</span>
+        <select class="inp" id="f-mf" onchange="updHours()"><option value="">분</option></select>
+        <span>~</span>
+        <select class="inp" id="f-ht" onchange="updHours()"><option value="">시</option></select><span>:</span>
+        <select class="inp" id="f-mt" onchange="updHours()"><option value="">분</option></select>
+      </div>
+      <div class="hint" id="hours-info"></div>
+      <div class="sub">점심시간(12:30~13:30)은 자동으로 빠집니다</div>
+    </div>
+
+    <div class="fg">
+      <label class="label">사유</label>
+      <input class="inp" type="text" id="f-reason" lang="ko" placeholder="예: 개인사유, 병원 진료, 가족 행사">
+    </div>
+
+    <div class="fg" style="margin-bottom:6px">
+      <label class="label">본인 서명 <span class="req">*</span></label>
+      <div class="sig-wrap" id="sig-wrap">
+        <canvas id="sig"></canvas>
+        <div class="sig-ph" id="sig-ph">여기에 손가락으로 서명하세요</div>
+        <button type="button" class="sig-clear" onclick="clearSig()">지우기</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-go" id="btn-submit" onclick="submitReq()">📨 신청</button>
+  <button class="btn btn-sub" onclick="showHistory()">📋 내 신청 현황 보기</button>
+
+  <div class="card" id="hist-card" style="display:none;margin-top:14px">
+    <div class="label" id="hist-title">내 신청 현황</div>
+    <div id="hist-list"></div>
+  </div>
+</div>
+
+<div class="wrap" id="done-view" style="display:none">
+  <div class="card done">
+    <div class="done-ic">✅</div>
+    <div class="done-t">신청이 접수되었습니다</div>
+    <div class="done-d">담당자 승인 후 처리됩니다.<br>승인 여부는 [내 신청 현황 보기]에서 확인할 수 있습니다.</div>
+    <div class="sum" id="done-sum"></div>
+  </div>
+  <button class="btn btn-go" onclick="newForm()">✏️ 새 신청서 작성</button>
+  <button class="btn btn-sub" onclick="newForm();showHistory()">📋 내 신청 현황 보기</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FB = 'https://samsumgsr-b2757-default-rtdb.asia-southeast1.firebasedatabase.app';
+// 신청 구분. 반차·조퇴·외출·지각은 시간 입력, 연차·결근·병가는 기간(여러 날) 입력 가능
+const TYPES = ['연차','반차','조퇴','외출','지각','결근','병가'];
+const HOUR_TYPES = ['반차','조퇴','외출','지각'];
+const DAY_TYPES = ['연차','결근','병가'];
+const LUNCH_FROM = 12*60+30, LUNCH_TO = 13*60+30;
+let curType = '', curHalf = '';
+let sigDirty = false;
+
+let toastTimer;
+function tst(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// 한국 시간 기준 날짜 (toISOString은 UTC라 오전 9시 전엔 전날로 나옴)
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+async function fbGetRaw(path){
+  try{
+    const r=await fetch(`${FB}/${path}.json`,{cache:'no-store'});
+    if(!r.ok)return {ok:false};
+    return {ok:true,data:await r.json()};
+  }catch(e){return {ok:false};}
+}
+
+// ── 초기화 ──
+async function init(){
+  document.getElementById('f-date').value=ymd(new Date());
+  // 구분 버튼
+  document.getElementById('f-types').innerHTML=TYPES.map(t=>`<button type="button" class="tbtn" data-type="${t}" onclick="setType('${t}')">${t}</button>`).join('');
+  // 시간 선택 (06~22시, 10분 단위)
+  const hours=[]; for(let h=6;h<=22;h++)hours.push(String(h).padStart(2,'0'));
+  const mins=['00','10','20','30','40','50'];
+  ['f-hf','f-ht'].forEach(id=>{const s=document.getElementById(id);hours.forEach(h=>s.add(new Option(h,h)));});
+  ['f-mf','f-mt'].forEach(id=>{const s=document.getElementById(id);mins.forEach(m=>s.add(new Option(m,m)));});
+  initSig();
+  // 이름 목록: 시스템의 생산자(wk) + 현장작업자(fieldWorkers)
+  const sel=document.getElementById('f-name');
+  const [rw,rfw]=await Promise.all([fbGetRaw('sr/wk'),fbGetRaw('sr/fieldWorkers')]);
+  const wk=(rw.ok&&Array.isArray(rw.data))?rw.data.filter(Boolean):[];
+  const fw=(rfw.ok&&Array.isArray(rfw.data))?rfw.data.filter(Boolean):[];
+  sel.innerHTML='<option value="">-- 이름 선택 --</option>';
+  if(!wk.length&&!fw.length){
+    sel.innerHTML='<option value="">명단을 불러오지 못했습니다 (새로고침)</option>';
+    tst('인터넷 연결을 확인하고 새로고침 해주세요');
+    return;
+  }
+  const add=(label,arr)=>{
+    if(!arr.length)return;
+    const og=document.createElement('optgroup');og.label=label;
+    arr.forEach(n=>og.appendChild(new Option(n,n)));sel.appendChild(og);
+  };
+  add('생산자',wk);
+  add('현장작업자',fw.filter(n=>!wk.includes(n)));
+  // 이 폰에서 마지막으로 선택한 이름 기억
+  try{const last=localStorage.getItem('sr-leave-name');if(last&&[...wk,...fw].includes(last))sel.value=last;}catch(e){}
+}
+
+function setType(t){
+  curType=t;
+  document.querySelectorAll('#f-types .tbtn').forEach(b=>b.classList.toggle('on',b.dataset.type===t));
+  document.getElementById('half-wrap').style.display=t==='반차'?'block':'none';
+  document.getElementById('time-wrap').style.display=HOUR_TYPES.includes(t)?'block':'none';
+  document.getElementById('range-wrap').style.display=DAY_TYPES.includes(t)?'block':'none';
+  if(t!=='반차')curHalf='';
+  updRange();updHours();
+}
+function setHalf(h){
+  curHalf=h;
+  document.querySelectorAll('#half-wrap .tbtn').forEach(b=>b.classList.toggle('on',b.dataset.half===h));
+}
+
+function dateRange(from,to,skipWe){
+  const p=v=>{const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d);};
+  const f=p(from),t=p(to),out=[];
+  if(isNaN(f)||isNaN(t)||t<f)return out;
+  for(let d=new Date(f),i=0;d<=t&&i<62;d.setDate(d.getDate()+1),i++){
+    const w=d.getDay(); if(skipWe&&(w===0||w===6))continue; out.push(ymd(d));
+  }
+  return out;
+}
+function getDays(){
+  const d=document.getElementById('f-date').value;
+  if(!d)return [];
+  const to=DAY_TYPES.includes(curType)?document.getElementById('f-date-to').value:'';
+  if(!to||to===d)return [d];
+  return dateRange(d,to,document.getElementById('f-skip-we').checked);
+}
+function updRange(){
+  const el=document.getElementById('range-info');
+  const d=document.getElementById('f-date').value, to=document.getElementById('f-date-to').value;
+  if(!DAY_TYPES.includes(curType)||!to||to===d){el.textContent='';return;}
+  if(to<d){el.textContent='⚠️ 종료일이 날짜보다 빠릅니다';return;}
+  const days=getDays();
+  el.textContent=days.length?`${days[0]} ~ ${days[days.length-1]} · 총 ${days.length}일`:'⚠️ 신청할 날짜가 없습니다';
+}
+function lunchOverlap(f,t){return Math.max(0,Math.min(t,LUNCH_TO)-Math.max(f,LUNCH_FROM));}
+function hoursDiff(from,to){
+  const [fh,fm]=from.split(':').map(Number),[th,tm]=to.split(':').map(Number);
+  const f=fh*60+fm,t=th*60+tm;
+  let diff=t-f; if(!(diff>0))return 0;
+  diff-=lunchOverlap(f,t); if(!(diff>0))diff=0;
+  return Math.round(diff/60*10)/10;
+}
+function getTimes(){
+  if(!HOUR_TYPES.includes(curType))return {timeFrom:'',timeTo:'',hours:null};
+  const v=id=>document.getElementById(id).value;
+  const timeFrom=(v('f-hf')&&v('f-mf'))?v('f-hf')+':'+v('f-mf'):'';
+  const timeTo=(v('f-ht')&&v('f-mt'))?v('f-ht')+':'+v('f-mt'):'';
+  return {timeFrom,timeTo,hours:(timeFrom&&timeTo)?hoursDiff(timeFrom,timeTo):null};
+}
+function updHours(){
+  const el=document.getElementById('hours-info');
+  const {timeFrom,timeTo,hours}=getTimes();
+  el.textContent=(timeFrom&&timeTo)?(hours>0?`합 ${hours}시간 (${timeFrom} ~ ${timeTo})`:'⚠️ 종료 시간이 시작보다 빠릅니다'):'';
+}
+
+// ── 서명 ──
+let sigCtx, sigDrawing=false, sigLast=null;
+function initSig(){
+  const c=document.getElementById('sig');
+  const fit=()=>{
+    const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
+    sigCtx=c.getContext('2d');
+    sigCtx.setTransform(dpr,0,0,dpr,0,0);
+    sigCtx.lineWidth=2.6; sigCtx.lineCap='round'; sigCtx.lineJoin='round'; sigCtx.strokeStyle='#111';
+    sigDirty=false; document.getElementById('sig-ph').style.display='flex';
+  };
+  fit();
+  let lastW=window.innerWidth;
+  window.addEventListener('resize',()=>{if(window.innerWidth!==lastW){lastW=window.innerWidth;fit();}});
+  const pos=e=>{const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+  c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);sigDrawing=true;sigLast=pos(e);
+    sigCtx.beginPath();sigCtx.arc(sigLast.x,sigLast.y,1.2,0,Math.PI*2);sigCtx.fillStyle='#111';sigCtx.fill();
+    sigDirty=true;document.getElementById('sig-ph').style.display='none';});
+  c.addEventListener('pointermove',e=>{if(!sigDrawing)return;e.preventDefault();const p=pos(e);
+    sigCtx.beginPath();sigCtx.moveTo(sigLast.x,sigLast.y);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();sigLast=p;});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>c.addEventListener(ev,()=>{sigDrawing=false;}));
+}
+function clearSig(){
+  const c=document.getElementById('sig');
+  sigCtx.save();sigCtx.setTransform(1,0,0,1,0,0);sigCtx.clearRect(0,0,c.width,c.height);sigCtx.restore();
+  sigDirty=false;document.getElementById('sig-ph').style.display='flex';
+}
+// 서명 이미지: 흰 바탕 JPEG로 작게 줄여 저장 (용량 절약)
+function sigDataUrl(){
+  const c=document.getElementById('sig');
+  const w=400, h=Math.round(c.height/c.width*w);
+  const o=document.createElement('canvas');o.width=w;o.height=h;
+  const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(c,0,0,w,h);
+  return o.toDataURL('image/jpeg',0.6);
+}
+
+// ── 제출 ──
+// 저장 방식: 근태 목록(/sr/attendance) 전체를 덮어쓰지 않고, 신청 건만 수신함(/sr/attendanceInbox/{id})에 개별 추가.
+// PC 통합관리시스템이 동기화할 때 수신함 건을 근태신청 목록으로 옮김 → 다른 기기 데이터와 충돌·유실 없음.
+// 서명 이미지는 핵심 데이터(/sr)가 아닌 /srFiles/attSign/{id}에 따로 저장.
+let _submitting=false;
+async function submitReq(){
+  if(_submitting)return;
+  const name=document.getElementById('f-name').value;
+  const date=document.getElementById('f-date').value;
+  if(!name){tst('이름을 선택해주세요');return;}
+  if(!curType){tst('구분을 선택해주세요');return;}
+  if(curType==='반차'&&!curHalf){tst('오전/오후 반차를 선택해주세요');return;}
+  if(!date){tst('날짜를 선택해주세요');return;}
+  const to=DAY_TYPES.includes(curType)?document.getElementById('f-date-to').value:'';
+  if(to&&to<date){tst('종료일이 날짜보다 빠릅니다');return;}
+  const days=getDays();
+  if(!days.length){tst('신청할 날짜가 없습니다 (토·일 제외 확인)');return;}
+  const {timeFrom,timeTo,hours}=getTimes();
+  if((timeFrom||timeTo)&&!(timeFrom&&timeTo)){tst('시작·종료 시간을 모두 선택해주세요');return;}
+  if(timeFrom&&timeTo&&!(hours>0)){tst('종료 시간이 시작보다 빠릅니다');return;}
+  if(!sigDirty){tst('서명을 해주세요');return;}
+  let reason=document.getElementById('f-reason').value.trim()||'개인사유';
+  if(curType==='반차')reason='['+curHalf+'] '+reason;
+
+  _submitting=true;
+  const btn=document.getElementById('btn-submit');
+  btn.disabled=true;btn.textContent='⏳ 전송 중...';
+  try{
+    const now=Date.now();
+    const signKey='s'+now+Math.random().toString(36).slice(2,6);
+    // 1) 서명 저장
+    const rs=await fetch(`${FB}/srFiles/attSign/${signKey}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:sigDataUrl(),name,ts:now})});
+    if(!rs.ok)throw new Error('sign');
+    // 2) 신청 건 수신함에 추가 (PATCH = 해당 키만 추가, 기존 데이터 건드리지 않음)
+    const grp=days.length>1?'g'+now:undefined;
+    const patch={};
+    days.forEach((d,i)=>{
+      const id=now+i;
+      const r={id,ts:id,name,date:d,type:curType,timeFrom,timeTo,hours,reason,status:'pending',src:'qr',signKey};
+      if(curType==='반차')r.half=curHalf;
+      if(grp)r.grp=grp;
+      patch['q'+id]=r;
+    });
+    const ri=await fetch(`${FB}/sr/attendanceInbox.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+    if(!ri.ok)throw new Error('inbox');
+    try{localStorage.setItem('sr-leave-name',name);}catch(e){}
+    const when=days.length>1?`${days[0]} ~ ${days[days.length-1]} (${days.length}일)`:days[0];
+    document.getElementById('done-sum').innerHTML=
+      `<b>이름</b> ${esc(name)}<br><b>구분</b> ${esc(curType)}${curHalf?' ('+esc(curHalf)+')':''}<br><b>날짜</b> ${esc(when)}`+
+      (timeFrom?`<br><b>시간</b> ${timeFrom} ~ ${timeTo} (합 ${hours}시간)`:'')+
+      `<br><b>사유</b> ${esc(reason)}`;
+    document.getElementById('form-view').style.display='none';
+    document.getElementById('done-view').style.display='block';
+    window.scrollTo(0,0);
+  }catch(e){
+    tst('⚠️ 전송 실패 — 인터넷 연결 확인 후 다시 눌러주세요');
+  }finally{
+    _submitting=false;btn.disabled=false;btn.textContent='📨 신청';
+  }
+}
+
+function newForm(){
+  setType('');curType='';
+  document.querySelectorAll('#f-types .tbtn,#half-wrap .tbtn').forEach(b=>b.classList.remove('on'));
+  ['half-wrap','time-wrap','range-wrap'].forEach(id=>document.getElementById(id).style.display='none');
+  ['f-hf','f-mf','f-ht','f-mt','f-reason','f-date-to'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-date').value=ymd(new Date());
+  document.getElementById('hours-info').textContent='';document.getElementById('range-info').textContent='';
+  clearSig();
+  document.getElementById('done-view').style.display='none';
+  document.getElementById('form-view').style.display='block';
+  window.scrollTo(0,0);
+}
+
+// ── 내 신청 현황 (최근 15건) ──
+async function showHistory(){
+  const name=document.getElementById('f-name').value;
+  if(!name){tst('먼저 이름을 선택해주세요');return;}
+  const card=document.getElementById('hist-card'), box=document.getElementById('hist-list');
+  card.style.display='block';
+  document.getElementById('hist-title').textContent=name+' 님 신청 현황';
+  box.innerHTML='<div style="color:#8090b8;font-size:14px">불러오는 중...</div>';
+  const [ra,rb]=await Promise.all([fbGetRaw('sr/attendance'),fbGetRaw('sr/attendanceInbox')]);
+  if(!ra.ok){box.innerHTML='<div style="color:#d42048;font-size:14px">불러오지 못했습니다. 다시 시도해주세요</div>';return;}
+  const list=(Array.isArray(ra.data)?ra.data:[]).filter(a=>a&&a.name===name);
+  const ids=new Set(list.map(a=>String(a.id)));
+  const inbox=Object.values((rb.ok&&rb.data)||{}).filter(a=>a&&a.name===name&&!ids.has(String(a.id))).map(a=>Object.assign({},a,{_inbox:true}));
+  const all=inbox.concat(list).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts-a.ts)).slice(0,15);
+  if(!all.length){box.innerHTML='<div style="color:#8090b8;font-size:14px">신청 내역이 없습니다</div>';return;}
+  const lab={pending:'⏳ 승인대기',approved:'✅ 승인',rejected:'🚫 반려'};
+  box.innerHTML=all.map(a=>{
+    const st=a._inbox?'inbox':(a.status||'pending');
+    const t=(a.timeFrom&&a.timeTo)?` ${a.timeFrom}~${a.timeTo}`:(a.hours&&(a.type==='특근'||a.type==='잔업')?' '+a.hours+'시간':'');
+    return `<div class="hist-item"><span class="st ${st}">${a._inbox?'📨 접수됨':lab[st]||st}</span><b>${esc(a.type||'')}</b> · ${esc(a.date||'')}${esc(t)}${a.reason?`<div style="color:#8090b8;font-size:13px;margin-top:3px">${esc(a.reason)}</div>`:''}</div>`;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -877,6 +877,126 @@ function saveAttendance(){
   localStorage.setItem('sr-attendance',JSON.stringify(attendanceReqs));
   cfSet('attendance',attendanceReqs).catch(()=>{});
 }
+// QR 근태 신청서(leave.html) 수신함 → 근태신청 목록으로 옮기기 (2026-12)
+// 폰은 /sr/attendance 배열을 통째로 덮어쓰지 않고 /sr/attendanceInbox/{key}에 건별로만 추가한다.
+// PC가 동기화 때 서버 최신 목록을 다시 받아 새 건만 붙여 저장한 뒤, 옮긴 건만 수신함에서 개별 삭제한다.
+let _attInboxBusy=false;
+async function importAttInbox(inbox){
+  if(_attInboxBusy||!inbox||typeof inbox!=='object')return;
+  const keys=Object.keys(inbox);
+  if(!keys.length)return;
+  _attInboxBusy=true;
+  try{
+    const {ok,data}=await cfGetPathChecked('sr/attendance');
+    if(!ok)return; // 서버 목록을 못 읽으면 이번엔 건너뜀 (비어있다고 오인해 덮어쓰기 금지)
+    const server=Array.isArray(data)?data.filter(Boolean):[];
+    const have=new Set(server.map(a=>String(a.id)));
+    (attendanceReqs||[]).forEach(a=>{if(a)have.add(String(a.id));});
+    const fresh=keys.map(k=>inbox[k]).filter(a=>a&&a.id!=null&&a.name&&a.date&&!have.has(String(a.id)));
+    if(fresh.length){
+      const merged=fresh.concat(server);
+      const r=await fetch(`${FB}/sr/attendance.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(merged)});
+      if(!r.ok)return; // 저장 실패 시 수신함 유지 → 다음 동기화 때 재시도
+      if(Date.now()-_lastAttSave>=8000)attendanceReqs=merged;
+      else attendanceReqs.unshift(...fresh); // 방금 PC에서 승인 등 저장 대기 중이면 그 변경을 살리고 새 건만 추가
+      try{localStorage.setItem('sr-attendance',JSON.stringify(attendanceReqs));}catch(e){}
+      fresh.forEach(a=>addLog('other','근태신청 접수(QR) — '+(a.name||''),`구분: ${a.type} / 날짜: ${a.date}${attTimeText(a)} (승인대기)`));
+    }
+    for(const k of keys)await cfDeletePath('sr/attendanceInbox/'+k);
+    if(fresh.length){
+      try{dots();}catch(e){}
+      if(tab==='attendance'||tab==='pending')render();
+      tst('📨 QR 근태신청 '+fresh.length+'건 접수');
+    }
+  }catch(e){}
+  finally{_attInboxBusy=false;}
+}
+// 서명 보기 (QR 신청서로 받은 건)
+async function viewAttSign(id){
+  const a=(attendanceReqs||[]).find(x=>String(x.id)===String(id));
+  if(!a||!a.signKey){tst('서명이 없습니다');return;}
+  const sg=await cfGetPath('srFiles/attSign/'+a.signKey);
+  if(!sg||!sg.img){tst('서명을 불러오지 못했습니다');return;}
+  document.getElementById('mo-title').textContent='✍️ 서명 — '+(a.name||'');
+  document.getElementById('mb').innerHTML=`<div style="text-align:center;padding:10px;background:#fff;border-radius:8px"><img src="${sg.img}" style="max-width:100%;max-height:220px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn bbl btn-full" onclick="printAttForm('${a.id}');cmo()">🖨️ 신청서 출력</button><button class="btn" style="flex:1;justify-content:center;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" onclick="cmo()">닫기</button></div>`;
+  document.getElementById('ov').classList.add('on');
+}
+// 근태 신청서 A4 출력 (같은 묶음 grp는 한 장에 기간으로 표시)
+async function printAttForm(id){
+  const a=(attendanceReqs||[]).find(x=>String(x.id)===String(id));
+  if(!a)return;
+  const pw=window.open('','_blank','width=900,height=1000');
+  if(!pw){tst('팝업이 차단되었습니다');return;}
+  pw.document.write('<p style="font-family:sans-serif">불러오는 중...</p>');
+  const grpList=a.grp?(attendanceReqs||[]).filter(x=>x.grp===a.grp&&x.name===a.name).sort((x,y)=>(x.date||'').localeCompare(y.date||'')):[a];
+  const days=grpList.map(x=>x.date);
+  const sg=a.signKey?await cfGetPath('srFiles/attSign/'+a.signKey):null;
+  const e=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fdt=t=>{if(!t)return '';const d=new Date(t);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'. '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+  const when=days.length>1?`${days[0]} ~ ${days[days.length-1]} (${days.length}일)`:(a.date||'');
+  const time=(a.timeFrom&&a.timeTo)?`${a.timeFrom} ~ ${a.timeTo} (합 ${a.hours}시간)`:(isAttOT(a.type)&&a.hours?a.hours+'시간':(a.time||'-'));
+  const st=a.status||'pending';
+  const stTxt={pending:'승인대기',approved:'승 인',rejected:'반 려'}[st]||st;
+  const stColor={pending:'#c07800',approved:'#d42048',rejected:'#555'}[st];
+  const td='border:1px solid #333;padding:12px 14px;font-size:15px';
+  const th=td+';background:#e8e8e8;font-weight:700;width:22%;text-align:center';
+  pw.document.open();
+  pw.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>근태신청서_${e(a.name)}_${e(a.date)}</title>
+<style>@page{size:A4;margin:18mm}body{font-family:'Malgun Gothic',sans-serif;color:#111;margin:0}
+.t{text-align:center;font-size:32px;font-weight:800;letter-spacing:14px;padding-bottom:10px;border-bottom:4px double #111;margin:0 0 26px}
+table{width:100%;border-collapse:collapse}
+.ap td{border:1px solid #333;text-align:center;font-size:13px;padding:6px}
+</style></head><body>
+<div class="t">근 태 신 청 서</div>
+<table class="ap" style="width:300px;margin:0 0 22px auto"><tr><td style="background:#e8e8e8;width:50%">신청인</td><td style="background:#e8e8e8">승인</td></tr>
+<tr><td style="height:70px">${sg&&sg.img?`<img src="${sg.img}" style="max-height:62px;max-width:140px">`:e(a.name)}</td>
+<td style="height:70px;color:${stColor};font-weight:800;font-size:18px">${st==='pending'?'':stTxt}<div style="font-size:11px;color:#333;font-weight:400">${st==='pending'?'':e(a.approvedBy||'')}</div></td></tr></table>
+<table>
+<tr><th style="${th}">성 명</th><td style="${td}">${e(a.name)}</td></tr>
+<tr><th style="${th}">구 분</th><td style="${td}">${e(a.type)}${a.half?' ('+e(a.half)+')':''}</td></tr>
+<tr><th style="${th}">일 자</th><td style="${td}">${e(when)}</td></tr>
+<tr><th style="${th}">시 간</th><td style="${td}">${e(time)}</td></tr>
+<tr><th style="${th}">사 유</th><td style="${td};height:90px;vertical-align:top">${e(a.reason||'')}</td></tr>
+<tr><th style="${th}">신청 일시</th><td style="${td}">${e(fdt(a.ts))}${a.src==='qr'?' (QR 신청)':''}</td></tr>
+<tr><th style="${th}">처리 결과</th><td style="${td}">${e(stTxt.replace(/ /g,''))}${a.approvedAt?' · '+e(fdt(a.approvedAt))+' · '+e(a.approvedBy||''):''}</td></tr>
+</table>
+<p style="text-align:center;font-size:17px;margin:44px 0 10px">위와 같이 근태를 신청합니다.</p>
+<p style="text-align:center;font-size:15px;margin:0 0 40px">${e(fdt(a.ts).split('. ').slice(0,3).join('. '))}.</p>
+<p style="text-align:right;font-size:16px;margin-right:20px">신청인 : <b>${e(a.name)}</b> ${sg&&sg.img?`<img src="${sg.img}" style="height:46px;vertical-align:middle">`:'(서명)'}</p>
+<div style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px;margin-top:60px">주식회사 삼성SR 대표이사 귀하</div>
+<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+</body></html>`);
+  pw.document.close();
+}
+// 현장 게시용 QR 안내문 (A4) 출력
+function printAttQR(){
+  const base=location.href.replace(/[^/]*([?#].*)?$/,'');
+  const url=base+'leave.html';
+  const pw=window.open('','_blank','width=900,height=1000');
+  if(!pw){tst('팝업이 차단되었습니다');return;}
+  const d=new Date();
+  pw.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>근태신청 QR 안내문</title>
+<style>@page{size:A4;margin:16mm}body{font-family:'Malgun Gothic',sans-serif;color:#111;margin:0;text-align:center}
+.t{font-size:40px;font-weight:900;letter-spacing:6px;padding-bottom:12px;border-bottom:5px double #111;margin:6px 0 26px}
+.box{border:3px solid #d42048;color:#d42048;font-size:22px;font-weight:800;padding:14px;margin:0 20px 24px;line-height:1.6}
+table{border-collapse:collapse;margin:24px auto 0;width:88%}td,th{border:1px solid #333;padding:10px;font-size:16px}th{background:#e0e0e0;width:24%}</style></head><body>
+<div class="t">근태 신청 안내</div>
+<div class="box">연차·반차·조퇴·외출·지각·결근·병가는<br>아래 QR코드를 휴대폰 카메라로 찍어 신청하세요</div>
+<img src="${base}leave-qr.png" style="width:300px;height:300px;image-rendering:pixelated">
+<div style="font-size:13px;color:#555;margin-top:4px">${url}</div>
+<table>
+<tr><th>1</th><td style="text-align:left">휴대폰 <b>카메라</b>를 켜고 QR코드를 비춥니다 (앱 설치 필요 없음)</td></tr>
+<tr><th>2</th><td style="text-align:left">화면에 뜨는 주소를 눌러 <b>근태 신청서</b>를 엽니다</td></tr>
+<tr><th>3</th><td style="text-align:left">이름·구분·날짜·사유를 입력하고 <b>서명</b> 후 [신청]</td></tr>
+<tr><th>4</th><td style="text-align:left">승인 여부는 신청서 화면의 <b>[내 신청 현황 보기]</b>에서 확인</td></tr>
+</table>
+<div style="font-size:16px;margin-top:40px">${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일</div>
+<div style="font-size:24px;font-weight:900;letter-spacing:4px;margin-top:10px">주식회사 삼성SR 대표이사</div>
+<script>const im=document.querySelector('img');const go=()=>setTimeout(()=>window.print(),300);if(im.complete)go();else{im.onload=go;im.onerror=go;}<\/script>
+</body></html>`);
+  pw.document.close();
+}
 function saveNotices(){
   localStorage.setItem('sr-notices',JSON.stringify(notices));
   cfSet('notices',notices).catch(()=>{});
@@ -3005,6 +3125,7 @@ async function jbPull() {
     if(rpr!==null&&rpr!==undefined&&Date.now()-_lastProdSave>=8000){production=migrateProduction(rpr);try{localStorage.setItem('sr-production',JSON.stringify(production));}catch(e){}}
     if(Array.isArray(rmr)&&Date.now()-_lastMrSave>=8000){moldReports=rmr;try{localStorage.setItem('sr-moldreport',JSON.stringify(moldReports));}catch(e){}}
     if(Array.isArray(rat)&&Date.now()-_lastAttSave>=8000){attendanceReqs=rat;try{localStorage.setItem('sr-attendance',JSON.stringify(attendanceReqs));}catch(e){}}
+    if(fbAll['attendanceInbox'])importAttInbox(fbAll['attendanceInbox']); // QR 근태 신청서 수신함
     if(Array.isArray(rfw)){fieldWorkers=rfw;try{localStorage.setItem('sr-fieldworkers',JSON.stringify(fieldWorkers));}catch(e){}}
     if(Array.isArray(rp)){purchases=rp;try{localStorage.setItem('sr-purchases',JSON.stringify(purchases));}catch(e){}}
     if(Array.isArray(rpv)&&rpv.length>0){purchaseVendors=rpv;try{localStorage.setItem('sr-purchase-vendors',JSON.stringify(purchaseVendors));}catch(e){}}
@@ -9504,7 +9625,7 @@ function statsAttList(){
   });
 }
 function statsAttAgg(list){
-  const cols=['연차','반차','조퇴','지각','외출','기타'];
+  const cols=['연차','반차','조퇴','지각','외출','결근','병가','기타'];
   const hourTypes=['반차','조퇴','지각','외출'];
   const mk=()=>({cnt:{},hrs:{},miss:{},잔업:0,특근:0,total:0,pend:0});
   const by={}, tot=mk();
@@ -9563,7 +9684,7 @@ function rStatsAttendance(){
   const r1=v=>Math.round(v*10)/10;
   const val=(o,c)=>{
     if(!o.cnt[c])return 0;
-    if(c==='연차')return o.cnt[c]+'일';
+    if(c==='연차'||c==='결근'||c==='병가')return o.cnt[c]+'일';
     if(hourTypes.includes(c)){
       const h=o.hrs[c]?r1(o.hrs[c])+'h':'';
       const m=o.miss[c]?`<span style="font-size:10px;color:var(--text3)"> ${h?'+':''}시간미입력 ${o.miss[c]}건</span>`:'';
@@ -9607,11 +9728,11 @@ function dlStatsAttendanceXlsx(){
   // 시트1: 사람별 요약
   const hdr=['이름','연차(일)'];
   hourTypes.forEach(c=>{hdr.push(c+'(건)');hdr.push(c+'(시간)');});
-  hdr.push('기타(건)','잔업(시간)','특근(시간)','신청 건수','승인대기 건수');
+  hdr.push('결근(일)','병가(일)','기타(건)','잔업(시간)','특근(시간)','신청 건수','승인대기 건수');
   const sumRow=(n,o)=>{
     const r=[n,o.cnt['연차']||0];
     hourTypes.forEach(c=>{r.push(o.cnt[c]||0);r.push(r1(o.hrs[c]||0));});
-    r.push(o.cnt['기타']||0,r1(o.잔업),r1(o.특근),o.total,o.pend);
+    r.push(o.cnt['결근']||0,o.cnt['병가']||0,o.cnt['기타']||0,r1(o.잔업),r1(o.특근),o.total,o.pend);
     return r;
   };
   const aoa1=[['사람별 근태 현황 — '+label],['근태신청 기준 · 승인대기 포함 · 거부 제외 · 다운로드: '+new Date().toLocaleString('ko')],[],hdr];
@@ -10395,8 +10516,8 @@ th{background:#f0f0f0;font-weight:700}
 
 // ── 근태신청 (간단 버전) ────────────────────────────────────────────
 function rAttendance(){
-  const typeBg={연차:'var(--blue-bg)',반차:'var(--blue-bg)','조퇴':'var(--amber-bg)','지각':'var(--amber-bg)','외출':'var(--bg3)','기타':'var(--bg3)','특근':'var(--green-bg)','잔업':'var(--purple-bg)'};
-  const typeColor={연차:'var(--blue)',반차:'var(--blue)','조퇴':'var(--amber)','지각':'var(--amber)','외출':'var(--text2)','기타':'var(--text2)','특근':'var(--green)','잔업':'var(--purple)'};
+  const typeBg={연차:'var(--blue-bg)',반차:'var(--blue-bg)','조퇴':'var(--amber-bg)','지각':'var(--amber-bg)','외출':'var(--bg3)','결근':'var(--red-bg)','병가':'var(--red-bg)','기타':'var(--bg3)','특근':'var(--green-bg)','잔업':'var(--purple-bg)'};
+  const typeColor={연차:'var(--blue)',반차:'var(--blue)','조퇴':'var(--amber)','지각':'var(--amber)','외출':'var(--text2)','결근':'var(--red)','병가':'var(--red)','기타':'var(--text2)','특근':'var(--green)','잔업':'var(--purple)'};
   const statusBg={pending:'var(--amber-bg)',approved:'var(--green-bg)',rejected:'var(--red-bg)'};
   const statusColor={pending:'var(--amber)',approved:'var(--green)',rejected:'var(--red)'};
   const statusLabel={pending:'⏳ 승인대기',approved:'✅ 승인됨',rejected:'🚫 거부됨'};
@@ -10413,8 +10534,13 @@ function rAttendance(){
   const hourOpts=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')).map(h=>`<option>${h}</option>`).join('');
   const minOpts=['00','10','20','30','40','50'].map(m=>`<option>${m}</option>`).join('');
   return `
-  <div class="page-title">근태신청</div>
-  <div class="page-sub">연차 · 반차 · 조퇴 · 특근 · 잔업 등 근태를 간단히 신청합니다 (신청 후 마스터 승인이 필요합니다)</div>
+  <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0">
+      <div class="page-title">근태신청</div>
+      <div class="page-sub">연차 · 반차 · 조퇴 · 특근 · 잔업 등 근태를 간단히 신청합니다 (신청 후 마스터 승인이 필요합니다)</div>
+    </div>
+    <button class="btn bbg" onclick="printAttQR()" style="padding:9px 16px;font-size:13px;white-space:nowrap">📱 QR 안내문 출력</button>
+  </div>
 
   <div class="grid2" style="align-items:start">
   <div class="card" style="margin-bottom:0;border-color:rgba(26,107,255,.2)">
@@ -10437,6 +10563,8 @@ function rAttendance(){
           <option>조퇴</option>
           <option>지각</option>
           <option>외출</option>
+          <option>결근</option>
+          <option>병가</option>
           <option>기타</option>
           <option>특근</option>
           <option>잔업</option>
@@ -10519,10 +10647,13 @@ function rAttendance(){
             <span style="background:${statusBg[st]};color:${statusColor[st]};padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700">${statusLabel[st]}</span>
             <span style="font-weight:700;font-size:14px">${a.name||''}</span>
             <span style="font-size:12px;color:var(--text3)">${a.date||''}${attTimeText(a)}</span>
+            ${a.src==='qr'?`<span style="font-size:11px;color:var(--blue);font-weight:700">📱 QR</span>`:''}
           </div>
           ${a.reason?`<div style="font-size:13px;color:var(--text2)">${a.reason}</div>`:''}
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
+          ${a.signKey?`<button onclick="viewAttSign('${a.id}')" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer">✍️ 서명</button>`:''}
+          <button onclick="printAttForm('${a.id}')" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer" title="근태 신청서 출력">🖨️</button>
           ${isMaster()&&st==='pending'?`
             ${attGroupApproveBtn(a.grp,false)}
             <button onclick="approveAttendance('${a.id}')" class="btn bbg" style="padding:6px 12px;font-size:12px">✓ 승인</button>
@@ -10592,8 +10723,8 @@ function rAttCalendar(list,typeBg,typeColor){
   const first=new Date(y,m-1,1), days=new Date(y,m,0).getDate(), start=first.getDay();
   const todayStr=(()=>{const d=new Date();return attYm(d)+'-'+String(d.getDate()).padStart(2,'0');})();
   const byDate={};
-  const tOrd=['연차','반차','조퇴','지각','외출','기타','특근','잔업'];
-  const tIdx=t=>{const i=tOrd.indexOf(t||'기타');return i<0?5:i;};
+  const tOrd=['연차','반차','조퇴','지각','외출','결근','병가','기타','특근','잔업'];
+  const tIdx=t=>{const i=tOrd.indexOf(t||'기타');return i<0?7:i;};
   list.slice().sort((a,b)=>tIdx(a.type)-tIdx(b.type)||(a.name||'').localeCompare(b.name||'')||(a.ts-b.ts)).forEach(a=>{(byDate[a.date]=byDate[a.date]||[]).push(a);});
   const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const chip=a=>{
@@ -10662,7 +10793,7 @@ function rAttPager(total){
 // 사람별 통계 (월별 보기 선택 기간 기준). 거부 건 제외, 승인대기·승인 포함
 const ATT_HOUR_TYPES=['반차','조퇴','지각','외출'];
 function rAttPersonStats(list){
-  const cols=['연차','반차','조퇴','지각','외출','기타'];
+  const cols=['연차','반차','조퇴','지각','외출','결근','병가','기타'];
   const valid=list.filter(a=>(a.status||'pending')!=='rejected');
   if(!valid.length)return '';
   const by={};
@@ -10688,7 +10819,7 @@ function rAttPersonStats(list){
   names.forEach(n=>{cols.forEach(c=>{tot.cnt[c]=(tot.cnt[c]||0)+(by[n].cnt[c]||0);tot.hrs[c]=(tot.hrs[c]||0)+(by[n].hrs[c]||0);tot.miss[c]=(tot.miss[c]||0)+(by[n].miss[c]||0);});tot.잔업+=by[n].잔업;tot.특근+=by[n].특근;tot.total+=by[n].total;});
   // 연차: 일수 / 반차·조퇴·지각·외출: 시간 합계 (시간 미입력 건은 따로 표시) / 기타: 건수
   const val=(o,c)=>{
-    if(c==='연차')return o.cnt[c]?o.cnt[c]+'일':0;
+    if(c==='연차'||c==='결근'||c==='병가')return o.cnt[c]?o.cnt[c]+'일':0;
     if(ATT_HOUR_TYPES.includes(c)){
       if(!o.cnt[c])return 0;
       const h=o.hrs[c]?r1(o.hrs[c])+'h':'';
