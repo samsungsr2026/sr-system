@@ -41,6 +41,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .sig-clear{position:absolute;right:8px;top:8px;border:none;background:#e8ecf6;color:#4a5270;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .btn{width:100%;padding:17px;border-radius:12px;font-size:18px;font-weight:800;border:none;cursor:pointer;font-family:inherit}
 .btn-go{background:#1a6bff;color:#fff;box-shadow:0 3px 12px rgba(26,107,255,.35)}
+.wrap#form-view{padding-bottom:90px}
 .btn-go:disabled{background:#9aa6c8;box-shadow:none}
 .btn-sub{background:#fff;color:#1a6bff;border:1.5px solid #1a6bff;margin-top:10px;font-size:16px;padding:14px}
 .done{text-align:center;padding:30px 18px}
@@ -87,10 +88,10 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
     <div class="fg">
       <label class="label">날짜 <span class="req">*</span></label>
-      <input class="inp" type="date" id="f-date" onchange="updRange()">
+      <input class="inp" type="date" id="f-date" onchange="updRange();onDateDone()">
       <div id="range-wrap" style="display:none;margin-top:10px">
         <label class="label" style="font-weight:600">종료일 (여러 날일 때만)</label>
-        <input class="inp" type="date" id="f-date-to" onchange="updRange()">
+        <input class="inp" type="date" id="f-date-to" onchange="updRange();onDateDone()">
         <label class="chk"><input type="checkbox" id="f-skip-we" checked onchange="updRange()"> 토·일 제외</label>
         <div class="hint" id="range-info"></div>
       </div>
@@ -109,7 +110,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
       <div class="sub">점심시간(12:30~13:30)은 자동으로 빠집니다</div>
     </div>
 
-    <div class="fg">
+    <div class="fg" id="reason-fg">
       <label class="label">사유</label>
       <input class="inp" type="text" id="f-reason" lang="ko" placeholder="예: 개인사유, 병원 진료, 가족 행사">
     </div>
@@ -141,7 +142,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 <script>
 // 페이지 버전: 수정 배포할 때마다 바꿈. 폰에 예전 페이지가 캐시돼 있으면 서버 최신본과 비교해 자동 새로고침
-const LEAVE_VER = '2026-12-09b';
+const LEAVE_VER = '2026-12-09c';
 (async()=>{
   try{
     const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});
@@ -267,6 +268,24 @@ function updHours(){
   const el=document.getElementById('hours-info');
   const {timeFrom,timeTo,hours}=getTimes();
   el.textContent=(timeFrom&&timeTo)?(hours>0?`합 ${hours}시간 (${timeFrom} ~ ${timeTo})`:'⚠️ 종료 시간이 시작보다 빠릅니다'):'';
+  if(timeFrom&&timeTo&&hours>0)goSign(); // 시간 입력 완료 → 사유·서명 화면으로
+}
+// 날짜 입력 완료 → 사유·서명 화면으로 (시간 입력이 있는 구분은 시간까지 입력한 뒤 이동)
+function onDateDone(){
+  if(curType&&!HOUR_TYPES.includes(curType))goSign();
+}
+// 사유를 화면 맨 위로 올려 사유 + 큰 서명란 + 신청 버튼이 한 화면에 보이게
+function goSign(){
+  setTimeout(()=>{
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    const el=document.getElementById('reason-fg');
+    window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-10,behavior:'smooth'});
+  },250);
+}
+// 서명란 높이: 화면 높이에서 사유·신청 버튼 자리를 뺀 만큼 크게
+function sizeSig(){
+  const h=Math.max(200,Math.min(560,window.innerHeight-270));
+  document.getElementById('sig-wrap').style.height=h+'px';
 }
 
 // ── 서명 ──
@@ -274,6 +293,7 @@ let sigCtx, sigDrawing=false, sigLast=null;
 function initSig(){
   const c=document.getElementById('sig');
   const fit=()=>{
+    sizeSig();
     const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
     c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
     sigCtx=c.getContext('2d');
