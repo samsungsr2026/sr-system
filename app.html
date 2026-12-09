@@ -7235,6 +7235,11 @@ function poSelHtml(){
     <div class="card-title">선택한 품목</div>
     <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px">${poEsc(it.name)}</div>
     <div style="font-size:13px;color:var(--text2);margin-bottom:14px">금형번호 <b style="font-family:monospace;color:var(--blue)">${poEsc(it.id)}</b> · 부품번호 <b style="font-family:monospace">${poEsc(it.classNo||'-')}</b> · 위치 ${poEsc(it.location||'-')}</div>
+    <div style="display:inline-flex;align-items:baseline;gap:8px;background:var(--blue-bg);border:1px solid rgba(26,107,255,.2);border-radius:8px;padding:8px 14px;margin-bottom:14px">
+      <span style="font-size:12px;color:var(--text2);font-weight:700">월평균 출하</span>
+      <span style="font-family:monospace;font-size:18px;font-weight:800;color:var(--blue)">${Math.round(shipOf(it.id).reduce((a,b)=>a+b,0)/3).toLocaleString()}</span>
+      <span style="font-size:12px;color:var(--text3)">${poEsc(it.unit||'EA')} · ${(()=>{const m=shipMonths();return m[0].label+'~'+m[2].label+' 평균';})()}</span>
+    </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
       <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">생산자</label>
         <select class="fi" id="po-worker" onchange="poWorker=this.value"><option value="">-- 선택 안함 --</option>${(WK||[]).map(w=>`<option value="${poEsc(w)}"${w===poWorker?' selected':''}>${poEsc(w)}</option>`).join('')}</select></div>
