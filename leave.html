@@ -24,6 +24,8 @@ body{font-family:-apple-system,'Malgun Gothic',sans-serif;background:#f0f2f8;col
 select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238090b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
 .fg{margin-bottom:16px}
 .types{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.types.rs{grid-template-columns:repeat(3,1fr)}
+.types.rs .tbtn{padding:11px 2px;font-size:14px}
 .tbtn{border:1.5px solid #cdd3e8;background:#f0f2f8;border-radius:10px;padding:12px 2px;font-size:15px;font-weight:700;color:#4a5270;cursor:pointer;font-family:inherit}
 .tbtn.on{background:#1a6bff;border-color:#1a6bff;color:#fff}
 .seg{display:flex;gap:7px}
@@ -112,7 +114,8 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
     <div class="fg" id="reason-fg">
       <label class="label">사유</label>
-      <input class="inp" type="text" id="f-reason" lang="ko" placeholder="예: 개인사유, 병원 진료, 가족 행사">
+      <div class="types rs" id="f-reasons"></div>
+      <input class="inp" type="text" id="f-reason" lang="ko" placeholder="사유를 직접 입력하세요" style="display:none;margin-top:8px">
     </div>
 
     <div class="fg" style="margin-bottom:6px">
@@ -142,7 +145,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 <script>
 // 페이지 버전: 수정 배포할 때마다 바꿈. 폰에 예전 페이지가 캐시돼 있으면 서버 최신본과 비교해 자동 새로고침
-const LEAVE_VER = '2026-12-09c';
+const LEAVE_VER = '2026-12-09d';
 (async()=>{
   try{
     const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});
@@ -156,6 +159,8 @@ const FB = 'https://samsumgsr-b2757-default-rtdb.asia-southeast1.firebasedatabas
 const TYPES = ['연차','반차','조퇴','외출','지각','결근','병가'];
 const HOUR_TYPES = ['반차','조퇴','외출','지각'];
 const DAY_TYPES = ['연차','결근','병가'];
+const REASONS = ['개인 사정','병원 진료','가족 행사','경조사','관공서 업무','직접 입력'];
+let curReason = '개인 사정';
 const LUNCH_FROM = 12*60+30, LUNCH_TO = 13*60+30;
 let curType = '', curHalf = '';
 let sigDirty = false;
@@ -182,6 +187,8 @@ async function fbGetRaw(path){
 async function init(){
   document.getElementById('f-date').value=ymd(new Date());
   // 구분 버튼
+  document.getElementById('f-reasons').innerHTML=REASONS.map(r=>`<button type="button" class="tbtn" data-reason="${r}" onclick="setReason('${r}')">${r}</button>`).join('');
+  setReason('개인 사정');
   document.getElementById('f-types').innerHTML=TYPES.map(t=>`<button type="button" class="tbtn" data-type="${t}" onclick="setType('${t}')">${t}</button>`).join('');
   // 시간 선택 (06~22시, 10분 단위)
   const hours=[]; for(let h=6;h<=22;h++)hours.push(String(h).padStart(2,'0'));
@@ -219,6 +226,13 @@ function setType(t){
   document.getElementById('range-wrap').style.display=DAY_TYPES.includes(t)?'block':'none';
   if(t!=='반차')curHalf='';
   updRange();updHours();
+}
+function setReason(r){
+  curReason=r;
+  document.querySelectorAll('#f-reasons .tbtn').forEach(b=>b.classList.toggle('on',b.dataset.reason===r));
+  const inp=document.getElementById('f-reason');
+  inp.style.display=r==='직접 입력'?'block':'none';
+  if(r==='직접 입력')inp.focus();
 }
 function setHalf(h){
   curHalf=h;
@@ -284,7 +298,7 @@ function goSign(){
 }
 // 서명란 높이: 화면 높이에서 사유·신청 버튼 자리를 뺀 만큼 크게
 function sizeSig(){
-  const h=Math.max(200,Math.min(560,window.innerHeight-270));
+  const h=Math.max(200,Math.min(560,window.innerHeight-330));
   document.getElementById('sig-wrap').style.height=h+'px';
 }
 
@@ -347,7 +361,11 @@ async function submitReq(){
   if((timeFrom||timeTo)&&!(timeFrom&&timeTo)){tst('시작·종료 시간을 모두 선택해주세요');return;}
   if(timeFrom&&timeTo&&!(hours>0)){tst('종료 시간이 시작보다 빠릅니다');return;}
   if(!sigDirty){tst('서명을 해주세요');return;}
-  let reason=document.getElementById('f-reason').value.trim()||'개인사유';
+  let reason=curReason;
+  if(curReason==='직접 입력'){
+    reason=document.getElementById('f-reason').value.trim();
+    if(!reason){tst('사유를 입력해주세요');return;}
+  }
   if(curType==='반차')reason='['+curHalf+'] '+reason;
 
   _submitting=true;
@@ -392,6 +410,7 @@ function newForm(){
   document.querySelectorAll('#f-types .tbtn,#half-wrap .tbtn').forEach(b=>b.classList.remove('on'));
   ['half-wrap','time-wrap','range-wrap'].forEach(id=>document.getElementById(id).style.display='none');
   ['f-hf','f-mf','f-ht','f-mt','f-reason','f-date-to'].forEach(id=>document.getElementById(id).value='');
+  setReason('개인 사정');
   document.getElementById('f-date').value=ymd(new Date());
   document.getElementById('done-sum').innerHTML='';
   document.getElementById('hours-info').textContent='';document.getElementById('range-info').textContent='';
