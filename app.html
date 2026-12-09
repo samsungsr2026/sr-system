@@ -7550,7 +7550,7 @@ function shipWarnHtml(l){
         <td style="font-family:monospace;text-align:right;font-weight:700;color:var(--red)">${x.rate}%</td>
       </tr>`).join('')}</tbody></table></div>`;
 }
-// 장기 미출고: 출고 기록이 있는 품목 중 마지막 출고가 5개월 이상 지난 품목 (출고 기록이 아예 없는 품목은 제외)
+// 장기 미출고: 마지막 출고가 5개월 이상 지난 품목 + 출고 기록이 아예 없는 품목 (생산 중단 품목 제외)
 let _longCache={key:'',list:[]}, dpoLongView=false;
 function shipLongList(){
   const key=new Date().toDateString()+'|'+(txs||[]).length+'|'+((txs&&txs[0]&&txs[0].ts)||0)+'|'+(inv||[]).length;
@@ -7558,10 +7558,10 @@ function shipLongList(){
   const last={};
   (txs||[]).forEach(t=>{if(t.type==='out'&&t.ts&&(!last[t.iid]||t.ts>last[t.iid]))last[t.iid]=t.ts;});
   const n=new Date(), lim=new Date(n.getFullYear(),n.getMonth()-5,n.getDate()).getTime();
-  const list=Object.keys(last).filter(iid=>last[iid]<lim).map(iid=>{
-    const it=inv.find(i=>i.id===iid);
-    return it&&!isStop(it)?{iid,name:it.name||'',qty:Number(it.qty)||0,unit:it.unit||'EA',last:last[iid],mon:Math.floor((Date.now()-last[iid])/(30.44*86400000))}:null;
-  }).filter(Boolean).sort((a,b)=>a.last-b.last);
+  const list=(inv||[]).filter(it=>it&&it.id&&!isStop(it)&&!(last[it.id]>=lim)).map(it=>{
+    const t=last[it.id]||0;
+    return {iid:it.id,name:it.name||'',qty:Number(it.qty)||0,unit:it.unit||'EA',last:t,mon:t?Math.floor((Date.now()-t)/(30.44*86400000)):null};
+  }).sort((a,b)=>(a.last?0:1)-(b.last?0:1)||a.last-b.last||String(a.iid).localeCompare(String(b.iid),'ko',{numeric:true}));
   _longCache={key,list};
   return list;
 }
@@ -7575,15 +7575,15 @@ function shipLongHtml(){
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
       <div class="card-title" style="margin-bottom:0">📦 장기 미출고 <span style="font-size:12px;font-weight:600;color:var(--text3)">(${l.length}품목)</span></div>
       <button class="btn" style="padding:4px 10px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="dpoLongView=false;dpoUpdate()">← 돌아가기</button></div>
-    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">마지막 출고 후 5개월 이상 출고가 없는 품목입니다 (오래된 순)</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">마지막 출고 후 5개월 이상 지난 품목 <b>${l.filter(x=>x.last).length}</b> · 출고 기록 없는 품목 <b>${l.filter(x=>!x.last).length}</b> (생산 중단 제외)</div>
     ${!l.length?'<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">해당 품목이 없습니다</div>':
-    `<div style="max-height:260px;overflow-y:auto"><table class="tbl">
+    `<div style="max-height:320px;overflow-y:auto"><table class="tbl">
       <thead><tr><th>금형번호</th><th>품명</th><th>마지막 출고</th><th style="text-align:right">경과</th><th style="text-align:right">현재 재고</th></tr></thead>
       <tbody>${l.map(x=>`<tr onclick="opD('${poEsc(x.iid)}')">
         <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.iid)}</td>
         <td style="color:var(--text2);font-size:12px">${poEsc(x.name)}</td>
-        <td style="font-family:monospace;font-size:12px;white-space:nowrap">${dpoYmd(new Date(x.last))}</td>
-        <td style="font-family:monospace;text-align:right;color:var(--amber);font-weight:700">${x.mon}개월</td>
+        <td style="font-family:monospace;font-size:12px;white-space:nowrap;${x.last?'':'color:var(--text3)'}">${x.last?dpoYmd(new Date(x.last)):'기록 없음'}</td>
+        <td style="font-family:monospace;text-align:right;color:var(--amber);font-weight:700">${x.last?x.mon+'개월':'-'}</td>
         <td style="font-family:monospace;text-align:right">${x.qty.toLocaleString()}</td>
       </tr>`).join('')}</tbody></table></div>`}`;
 }
