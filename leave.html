@@ -125,23 +125,16 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
   </div>
 
   <button class="btn btn-go" id="btn-submit" onclick="submitReq()">📨 신청</button>
-  <button class="btn btn-sub" onclick="showHistory()">📋 내 신청 현황 보기</button>
-
-  <div class="card" id="hist-card" style="display:none;margin-top:14px">
-    <div class="label" id="hist-title">내 신청 현황</div>
-    <div id="hist-list"></div>
-  </div>
 </div>
 
 <div class="wrap" id="done-view" style="display:none">
   <div class="card done">
     <div class="done-ic">✅</div>
     <div class="done-t">신청이 접수되었습니다</div>
-    <div class="done-d">담당자 승인 후 처리됩니다.<br>승인 여부는 [내 신청 현황 보기]에서 확인할 수 있습니다.</div>
+    <div class="done-d">담당자 승인 후 처리됩니다.</div>
     <div class="sum" id="done-sum"></div>
   </div>
-  <button class="btn btn-go" onclick="newForm()">✏️ 새 신청서 작성</button>
-  <button class="btn btn-sub" onclick="newForm();showHistory()">📋 내 신청 현황 보기</button>
+  <button class="btn btn-go" onclick="newForm()">확인</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -370,34 +363,12 @@ function newForm(){
   ['half-wrap','time-wrap','range-wrap'].forEach(id=>document.getElementById(id).style.display='none');
   ['f-hf','f-mf','f-ht','f-mt','f-reason','f-date-to'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('f-date').value=ymd(new Date());
+  document.getElementById('done-sum').innerHTML='';
   document.getElementById('hours-info').textContent='';document.getElementById('range-info').textContent='';
   clearSig();
   document.getElementById('done-view').style.display='none';
   document.getElementById('form-view').style.display='block';
   window.scrollTo(0,0);
-}
-
-// ── 내 신청 현황 (최근 15건) ──
-async function showHistory(){
-  const name=document.getElementById('f-name').value;
-  if(!name){tst('먼저 이름을 선택해주세요');return;}
-  const card=document.getElementById('hist-card'), box=document.getElementById('hist-list');
-  card.style.display='block';
-  document.getElementById('hist-title').textContent=name+' 님 신청 현황';
-  box.innerHTML='<div style="color:#8090b8;font-size:14px">불러오는 중...</div>';
-  const [ra,rb]=await Promise.all([fbGetRaw('sr/attendance'),fbGetRaw('sr/attendanceInbox')]);
-  if(!ra.ok){box.innerHTML='<div style="color:#d42048;font-size:14px">불러오지 못했습니다. 다시 시도해주세요</div>';return;}
-  const list=(Array.isArray(ra.data)?ra.data:[]).filter(a=>a&&a.name===name);
-  const ids=new Set(list.map(a=>String(a.id)));
-  const inbox=Object.values((rb.ok&&rb.data)||{}).filter(a=>a&&a.name===name&&!ids.has(String(a.id))).map(a=>Object.assign({},a,{_inbox:true}));
-  const all=inbox.concat(list).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts-a.ts)).slice(0,15);
-  if(!all.length){box.innerHTML='<div style="color:#8090b8;font-size:14px">신청 내역이 없습니다</div>';return;}
-  const lab={pending:'⏳ 승인대기',approved:'✅ 승인',rejected:'🚫 반려'};
-  box.innerHTML=all.map(a=>{
-    const st=a._inbox?'inbox':(a.status||'pending');
-    const t=(a.timeFrom&&a.timeTo)?` ${a.timeFrom}~${a.timeTo}`:(a.hours&&(a.type==='특근'||a.type==='잔업')?' '+a.hours+'시간':'');
-    return `<div class="hist-item"><span class="st ${st}">${a._inbox?'📨 접수됨':lab[st]||st}</span><b>${esc(a.type||'')}</b> · ${esc(a.date||'')}${esc(t)}${a.reason?`<div style="color:#8090b8;font-size:13px;margin-top:3px">${esc(a.reason)}</div>`:''}</div>`;
-  }).join('');
 }
 
 init();
