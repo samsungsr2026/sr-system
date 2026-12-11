@@ -3762,6 +3762,9 @@ function dots(){
     if(pendBadge){pendBadge.style.display=cnt>0?'inline-flex':'none';pendBadge.textContent=cnt;}
     if(pendBadgeMob){pendBadgeMob.style.display=cnt>0?'flex':'none';pendBadgeMob.textContent=cnt;}
   }
+  // 근태신청 메뉴: 관리자(마스터/관리자) 로그인 시에만 표시 (2026-12)
+  const attOk=canEdit();
+  ['nb-attendance','mm-attendance'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=attOk?'':'none';});
   const ts=document.getElementById('top-status');
   // 상단 재고부족 메시지 제거
   ts.innerHTML='';
@@ -3857,7 +3860,7 @@ function render(){
   else if(tab==='pstat')m.innerHTML=rPstat();
   else if(tab==='prodview')m.innerHTML=rProdView();
   else if(tab==='moldreport')m.innerHTML=rMoldReport();
-  else if(tab==='attendance')m.innerHTML=rAttendance();
+  else if(tab==='attendance'){ if(canEdit())m.innerHTML=rAttendance(); else{ tab='dash'; m.innerHTML=rDash(); } } // 로그인 안 했으면 근태신청 화면 차단
   else if(tab==='stats')m.innerHTML=rStats();
   else if(tab==='notice')m.innerHTML=rNotice();
   else if(tab==='dailyreport')m.innerHTML=rDailyReport();
@@ -15284,7 +15287,7 @@ document.addEventListener('click',function(e){
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
       성형일보
     </button>
-    <button onclick="go(&#39;attendance&#39;);toggleMobileMenu()" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;cursor:pointer;color:var(--text2);font-size:12px;font-weight:600">
+    <button id="mm-attendance" onclick="go(&#39;attendance&#39;);toggleMobileMenu()" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;cursor:pointer;color:var(--text2);font-size:12px;font-weight:600">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>
       근태신청
     </button>
