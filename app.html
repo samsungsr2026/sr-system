@@ -3762,9 +3762,6 @@ function dots(){
     if(pendBadge){pendBadge.style.display=cnt>0?'inline-flex':'none';pendBadge.textContent=cnt;}
     if(pendBadgeMob){pendBadgeMob.style.display=cnt>0?'flex':'none';pendBadgeMob.textContent=cnt;}
   }
-  // 근태신청 메뉴: 관리자(마스터/관리자) 로그인 시에만 표시 (2026-12)
-  const attOk=canEdit();
-  ['nb-attendance','mm-attendance'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=attOk?'':'none';});
   const ts=document.getElementById('top-status');
   // 상단 재고부족 메시지 제거
   ts.innerHTML='';
@@ -3788,6 +3785,8 @@ function dots(){
 }
 
 function go(t){
+  // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
+  if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
   tab=t;
   const stb=document.getElementById('scroll-top-btn');
   if(stb&&t!=='inv'&&t!=='alert')stb.style.display='none';
