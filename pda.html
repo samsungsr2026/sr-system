@@ -234,6 +234,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:im
         <label class="label">위치</label>
         <input class="inp" type="text" id="in-location" readonly disabled style="background:#f0f0f0;color:#555">
       </div>
+      <div id="in-po-box" style="display:none;margin-bottom:12px"></div>
       <button class="btn btn-in" id="btn-in-reg" onclick="doRegIn()">⬇ 입고 등록</button>
       <button class="btn btn-cancel" onclick="resetInForm()">취소</button>
     </div>
@@ -953,6 +954,7 @@ function selectInItem(id) {
   document.getElementById('in-pack').value = pack > 0 ? pack : '';
   document.getElementById('in-bags').value = '';
   calcInQty();
+  loadInPo(it.id);
   const foc = document.getElementById(pack > 0 ? 'in-bags' : 'in-pack');
   foc.focus();
   try { foc.select(); } catch (e) {}
@@ -976,6 +978,66 @@ function calcInQty() {
   } else {
     hint.textContent = '';
   }
+}
+
+// ── 입고 화면 생산 완료 체크 (2026-12) ──────────────────────────
+// PC 생산 발주와 같은 서버 경로(/srPO/{발주ID}/done)에 발주 1건씩만 저장 → PC 생산 현황·발주 현황 체크와 연동.
+// 선택한 품목(금형번호)의 생산 발주 중 미완료 건 + 최근 30일 내 완료 건을 표시(실수로 누른 완료는 취소 가능).
+let _inPoMold = '', _inPoList = [];
+function inPoYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+async function loadInPo(moldNo) {
+  const box = document.getElementById('in-po-box');
+  _inPoMold = moldNo; _inPoList = [];
+  box.style.display = 'block';
+  box.innerHTML = '<div style="font-size:13px;color:#8090b8;padding:8px 0">생산 발주 불러오는 중...</div>';
+  const r = await etagFetchPath('srPO');
+  if (_inPoMold !== moldNo) return; // 그 사이 다른 품목 선택됨
+  if (!r.ok) { box.innerHTML = '<div style="font-size:13px;color:#d42048;padding:8px 0">생산 발주를 불러오지 못했습니다 (네트워크 확인)</div>'; return; }
+  const lim = inPoYmd(new Date(Date.now() - 30 * 86400000));
+  _inPoList = Object.values(r.data || {}).filter(x => x && typeof x === 'object' && x.id && x.moldNo === moldNo
+      && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) && (!x.done || String(x.date) >= lim))
+    .sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(b.date).localeCompare(String(a.date)) || (b.ts || 0) - (a.ts || 0))
+    .slice(0, 6);
+  renderInPo();
+}
+function renderInPo() {
+  const box = document.getElementById('in-po-box');
+  if (!_inPoList.length) { box.innerHTML = '<div style="font-size:13px;color:#8090b8;padding:8px 0">미완료 생산 발주 없음</div>'; return; }
+  box.innerHTML = '<label class="label">생산 발주 · 생산 완료 체크</label>' + _inPoList.map(x => {
+    const info = `<div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1a1f35;font-family:monospace">${escHtml(x.date)} · ${(Number(x.qty) || 0).toLocaleString()}EA</div>
+      <div style="font-size:12px;color:#555">${escHtml(x.worker || '(생산자 미지정)')}${x.done ? ' · 완료 ' + escHtml(new Date(x.done.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + (x.done.by ? ' ' + escHtml(x.done.by) : '') : ''}</div></div>`;
+    const btn = x.done
+      ? `<button onclick="toggleInPoDone('${escHtml(x.id)}',this)" style="background:#fff;color:#8090b8;border:1px solid #c8d0e4;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;white-space:nowrap">완료 취소</button>`
+      : `<button onclick="toggleInPoDone('${escHtml(x.id)}',this)" style="background:#0d9e72;color:#fff;border:none;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:800;white-space:nowrap">✅ 생산 완료</button>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:10px;border:1px solid ${x.done ? '#dde3f0' : '#0d9e72'};background:${x.done ? '#f4f6fb' : '#e8f8f2'};${x.done ? 'opacity:.7' : ''}">${info}${btn}</div>`;
+  }).join('');
+}
+let _inPoBusy = false;
+async function toggleInPoDone(id, btn) {
+  if (!curUser) { tst('로그인이 필요합니다'); showLogin(); return; }
+  if (_inPoBusy) return;
+  const x = _inPoList.find(r => r.id === id);
+  if (!x) return;
+  if (x.done && !confirm(`${x.date} · ${(Number(x.qty) || 0).toLocaleString()}EA\n생산 완료를 취소할까요?`)) return;
+  _inPoBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 저장 중...'; }
+  let ok = false;
+  try {
+    if (x.done) {
+      ok = await fbDeletePath('srPO/' + encodeURIComponent(id) + '/done');
+      if (ok) delete x.done;
+    } else {
+      const v = { ts: Date.now(), by: curUser.name || curUser.id || '' };
+      const r = await fetch(`${FB}/srPO/${encodeURIComponent(id)}/done.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+      ok = r.ok;
+      if (ok) x.done = v;
+    }
+  } catch (e) { ok = false; }
+  _inPoBusy = false;
+  if (!ok) { savePop(false, '저장 실패', '생산 완료가 저장되지 않았습니다\n네트워크 확인 후 다시 눌러주세요'); renderInPo(); return; }
+  _fbEtagMem['srPO'] = undefined; // 다음 조회 때 최신값 받기
+  savePop(true, x.done ? '생산 완료' : '완료 취소', `${foundItem ? foundItem.id : x.moldNo}\n발주 ${x.date} · ${(Number(x.qty) || 0).toLocaleString()}EA`);
+  renderInPo();
 }
 
 // ── 입고 재고 반영: 품목 1개의 수량만 서버에서 "조건부 저장"으로 정확히 증감 (2026-10) ──
@@ -1092,6 +1154,7 @@ function resetInForm() {
   document.getElementById('in-found').style.display = 'none';
   document.getElementById('in-form-card').style.display = 'none';
   document.getElementById('in-pick-list').innerHTML = '';
+  const poBox = document.getElementById('in-po-box'); poBox.style.display = 'none'; poBox.innerHTML = ''; _inPoMold = '';
   document.getElementById('btn-in-reg').textContent = '⬇ 입고 등록';
   document.getElementById('in-code').focus();
 }
