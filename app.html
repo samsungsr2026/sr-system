@@ -7495,6 +7495,25 @@ function prodName(it){
   const r=_pwMap[it.id];
   return r?r.worker:(it.producer||'');
 }
+// 입고 당시 생산자 (2026-12): 입고일 당일 또는 그 이전의 가장 마지막 생산 발주(작업자 지정분) 작업자.
+// 입고일 이전 발주가 없으면 현재 기준(prodName). 생산자별 입고 현황 집계용 — 지난 입고도 당시 작업자로 잡힘.
+let _pwlMap=null,_pwlRef=null,_pwlLen=-1;
+function prodNameAt(it,ts){
+  if(!it)return '';
+  if(pohData===null)return prodName(it);
+  if(_pwlRef!==pohData||_pwlLen!==pohData.length){
+    _pwlMap={};
+    pohData.forEach(x=>{
+      if(!x||!x.moldNo||!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')))return;
+      (_pwlMap[x.moldNo]=_pwlMap[x.moldNo]||[]).push(x);
+    });
+    Object.values(_pwlMap).forEach(l=>l.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0)));
+    _pwlRef=pohData;_pwlLen=pohData.length;
+  }
+  const d=new Date(ts),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const r=(_pwlMap[it.id]||[]).find(x=>String(x.date)<=ymd);
+  return r?r.worker:prodName(it);
+}
 function poCellHtml(r){
   if(!r)return '<span style="color:var(--text3)">-</span>';
   return `<div style="line-height:1.4"><b>${poEsc(r.date)}</b>${r.worker?`<div style="font-size:11px;color:var(--text2)">${poEsc(r.worker)}</div>`:''}</div>`;
@@ -9924,7 +9943,7 @@ function rPstat(){
   const byWorker={};
   inTxs.forEach(t=>{
     const it=inv.find(i=>i.id===t.iid);
-    const w=prodName(it)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
+    const w=prodNameAt(it,t.ts)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
     if(!byWorker[w])byWorker[w]={count:0,qty:0,txs:[]};
     byWorker[w].count++;
     byWorker[w].qty+=t.qty;
@@ -11247,7 +11266,7 @@ function pstatDetail(w){
   const list=txs.filter(t=>{
     if(t.type!=='in'||t.ts<startTs||t.ts>=endTs)return false;
     const it=inv.find(i=>i.id===t.iid);
-    const prod=prodName(it)||'-';
+    const prod=prodNameAt(it,t.ts)||'-';
     return prod===w;
   }).sort((a,b)=>b.ts-a.ts);
   const totQty=list.reduce((s,t)=>s+t.qty,0);
