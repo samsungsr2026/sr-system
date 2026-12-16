@@ -7752,14 +7752,14 @@ function dpoShift(d){dpoOff=Math.min(0,dpoOff+d);dpoUpdate();}
 function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoCardInner();const pr=document.getElementById('po-recent');if(pr)pr.innerHTML=poRecentInner();const b=document.getElementById('dprod-body');if(b)b.innerHTML=dprodInner();}
 // ── 생산 발주 작업 목록(작업자별) + 금형번호별 생산 완료 체크 ──────────────────
 // 기간 안의 발주 전부 + 그 이전 30일 이내 발주(이월, 완료 포함)
-function poWorkList(from,to){
+function poWorkList(from,to,withFuture){ // withFuture: 기간 이후(미래 날짜) 발주도 포함 — 대시보드 금일 생산 현황용
   const lim=dpoYmd(new Date(new Date(to+'T00:00:00').getTime()-30*86400000));
   const by={};
   (pohData||[]).forEach(x=>{
     const d=String(x.date||'');
-    if(!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>to)return;
+    if(!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(d)||(d>to&&!withFuture))return;
     // 완료 체크한 건도 사라지지 않게(실수 시 되돌릴 수 있도록) 30일 동안은 계속 표시 — 미완료가 위, 완료는 아래
-    if(d>=lim)(by[x.worker]=by[x.worker]||[]).push(Object.assign({},x,{_carry:d<from}));
+    if(d>=lim)(by[x.worker]=by[x.worker]||[]).push(Object.assign({},x,{_carry:d<from,_future:d>to}));
   });
   Object.keys(by).forEach(w=>by[w].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.date).localeCompare(String(b.date))||(a.ts||0)-(b.ts||0)));
   return by;
@@ -7807,7 +7807,7 @@ function prodAttBadges(list,withDate){
 function dprodInner(){
   const esc=poEsc;
   const today=poToday();
-  const po=poWorkList(today,today);
+  const po=poWorkList(today,today,true);
   const workers=[...new Set([...Object.keys(po),...prodAttNames(today,today)])].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다'}</div>`;
   return `<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">${workers.map(w=>{
@@ -7820,7 +7820,7 @@ function dprodInner(){
       </div>
       ${l.map(x=>`<div style="display:flex;align-items:center;margin-bottom:5px;gap:8px;${x.done?'opacity:.55':''}">
         ${poDoneBox(x)}
-        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?` <span style="font-size:10px;color:${x._carry?'var(--amber)':'var(--blue)'};font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}</span>
+        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?` <span style="font-size:10px;color:${x._carry?'var(--amber)':x._future?'var(--purple)':'var(--blue)'};font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}${x.done&&x.done.ts?` <span style="font-size:10px;color:var(--green);font-weight:700">${new Date(x.done.ts).getMonth()+1}.${new Date(x.done.ts).getDate()} 완료</span>`:''}</span>
         <span style="font-size:12px;font-weight:700;font-family:monospace;color:var(--text2);white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}EA</span>
       </div>`).join('')}
     </div>`;
