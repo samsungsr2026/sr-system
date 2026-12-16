@@ -993,6 +993,30 @@ function lastPoWorker(poData, moldNo) {
   });
   return best ? best.worker : '';
 }
+// 오늘 입고/출고 등록 내역의 생산자 표시 (2026-12, PC 생산자별 입고 현황과 같은 기준):
+// 등록일 당일 또는 그 이전의 가장 마지막 생산 발주 작업자 → 없으면 가장 마지막 발주 작업자 → 없으면 등록 때 기록된 이름. 표시만 바꾸고 기록은 그대로.
+var _pdaPo = null, _pdaPoAt = 0, _pdaPoBusy = false; // var: 초기화 중 목록이 먼저 그려져도 오류 없도록
+function pdaPoEnsure() {
+  if (_pdaPoBusy || Date.now() - _pdaPoAt < 60000) return;
+  _pdaPoBusy = true;
+  etagFetchPath('srPO').then(r => {
+    _pdaPoAt = Date.now();
+    if (r.ok) { _pdaPo = r.data || {}; renderInList(); renderOutList(); }
+  }).catch(() => {}).then(() => { _pdaPoBusy = false; });
+}
+function txWorkerName(t) {
+  if (_pdaPo && t && t.iid) {
+    const d = new Date(t.ts), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let best = null;
+    Object.values(_pdaPo).forEach(x => {
+      if (!x || typeof x !== 'object' || x.moldNo !== t.iid || !x.worker || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) || String(x.date) > ymd) return;
+      if (!best || String(x.date) > String(best.date) || (String(x.date) === String(best.date) && (x.ts || 0) > (best.ts || 0))) best = x;
+    });
+    const w = best ? best.worker : lastPoWorker(_pdaPo, t.iid);
+    if (w) return w;
+  }
+  return (t && t.w) || '';
+}
 // 목록을 받아오는 사이 사용자가 생산자를 직접 바꿨으면 건드리지 않음
 function applyPoWorker(selId, before, poData, moldNo) {
   const w = lastPoWorker(poData, moldNo);
@@ -1010,6 +1034,7 @@ async function loadInPo(moldNo) {
   const r = await etagFetchPath('srPO');
   if (_inPoMold !== moldNo) return; // 그 사이 다른 품목 선택됨
   if (r.ok && !inEditingTxId) applyPoWorker('in-producer', _inPoSelBefore, r.data, moldNo);
+  if (r.ok) { _pdaPo = r.data || {}; _pdaPoAt = Date.now(); renderInList(); }
   if (!r.ok) { box.innerHTML = '<div style="font-size:13px;color:#d42048;padding:8px 0">생산 발주를 불러오지 못했습니다 (네트워크 확인)</div>'; return; }
   const lim = inPoYmd(new Date(Date.now() - 30 * 86400000));
   _inPoList = Object.values(r.data || {}).filter(x => x && typeof x === 'object' && x.id && x.moldNo === moldNo
@@ -1239,6 +1264,7 @@ function renderInList() {
   const listEl = document.getElementById('in-list');
   const today0 = startOfDay(Date.now());
   const todays = txs.filter(t => t.type === 'in' && t.ts >= today0).sort((a, b) => b.ts - a.ts);
+  pdaPoEnsure();
 
   if (!todays.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
@@ -1251,7 +1277,7 @@ function renderInList() {
     return `<div class="in-item">
       <div class="in-item-main">
         <div class="in-item-name">${escHtml(name)} <span style="color:#0d9e72">+${t.qty}${unit}</span></div>
-        <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(t.w || '')} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
+        <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(txWorkerName(t))} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
       </div>
       <div class="in-item-actions">
         <button class="prod-item-btn prod-item-edit" onclick="editInTx('${t.id}')">수정</button>
@@ -1617,6 +1643,7 @@ function renderOutList() {
   const listEl = document.getElementById('out-list');
   const today0 = startOfDay(Date.now());
   const todays = txs.filter(t => t.type === 'out' && t.ts >= today0).sort((a, b) => b.ts - a.ts);
+  pdaPoEnsure();
 
   if (!todays.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
@@ -1629,7 +1656,7 @@ function renderOutList() {
     return `<div class="in-item">
       <div class="in-item-main">
         <div class="in-item-name">${escHtml(name)} <span style="color:#d4720a">-${t.qty}${unit}</span></div>
-        <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(t.w || '')} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
+        <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(txWorkerName(t))} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
       </div>
       <div class="in-item-actions">
         <button class="prod-item-btn prod-item-edit" onclick="editOutTx('${t.id}')">수정</button>
