@@ -983,15 +983,33 @@ function calcInQty() {
 // ── 입고 화면 생산 완료 체크 (2026-12) ──────────────────────────
 // PC 생산 발주와 같은 서버 경로(/srPO/{발주ID}/done)에 발주 1건씩만 저장 → PC 생산 현황·발주 현황 체크와 연동.
 // 선택한 품목(금형번호)의 생산 발주 중 미완료 건 + 최근 30일 내 완료 건을 표시(실수로 누른 완료는 취소 가능).
-let _inPoMold = '', _inPoList = [];
+let _inPoMold = '', _inPoList = [], _inPoSelBefore = '';
+// 생산자 기본 선택 (2026-12): 품목의 가장 마지막 생산 발주(발주일자 최신 → 등록시각 최신) 작업자. 생산자 지정 발주가 없으면 기존(품목 생산자) 그대로.
+function lastPoWorker(poData, moldNo) {
+  let best = null;
+  Object.values(poData || {}).forEach(x => {
+    if (!x || typeof x !== 'object' || x.moldNo !== moldNo || !x.worker || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ''))) return;
+    if (!best || String(x.date) > String(best.date) || (String(x.date) === String(best.date) && (x.ts || 0) > (best.ts || 0))) best = x;
+  });
+  return best ? best.worker : '';
+}
+// 목록을 받아오는 사이 사용자가 생산자를 직접 바꿨으면 건드리지 않음
+function applyPoWorker(selId, before, poData, moldNo) {
+  const w = lastPoWorker(poData, moldNo);
+  const sel = document.getElementById(selId);
+  if (!w || !sel || sel.value !== before) return;
+  if (Array.from(sel.options).some(o => o.value === w)) sel.value = w;
+}
 function inPoYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 async function loadInPo(moldNo) {
   const box = document.getElementById('in-po-box');
   _inPoMold = moldNo; _inPoList = [];
+  _inPoSelBefore = document.getElementById('in-producer').value;
   box.style.display = 'block';
   box.innerHTML = '<div style="font-size:13px;color:#8090b8;padding:8px 0">생산 발주 불러오는 중...</div>';
   const r = await etagFetchPath('srPO');
   if (_inPoMold !== moldNo) return; // 그 사이 다른 품목 선택됨
+  if (r.ok && !inEditingTxId) applyPoWorker('in-producer', _inPoSelBefore, r.data, moldNo);
   if (!r.ok) { box.innerHTML = '<div style="font-size:13px;color:#d42048;padding:8px 0">생산 발주를 불러오지 못했습니다 (네트워크 확인)</div>'; return; }
   const lim = inPoYmd(new Date(Date.now() - 30 * 86400000));
   _inPoList = Object.values(r.data || {}).filter(x => x && typeof x === 'object' && x.id && x.moldNo === moldNo
@@ -1369,6 +1387,8 @@ function selectOutItem(id) {
   } else {
     sel.value = '';
   }
+  const selBefore = sel.value;
+  etagFetchPath('srPO').then(r => { if (r.ok && !outEditingTxId && foundOutItem && foundOutItem.id === it.id) applyPoWorker('out-producer', selBefore, r.data, it.id); }).catch(() => {});
   document.getElementById('out-qty').select();
   tst('✓ ' + it.name);
 }

@@ -5218,7 +5218,7 @@ function rDash(){
         <table class="tbl">
           <thead><tr><th>품명</th><th>구분</th><th>수량</th><th>생산자</th><th>제품위치</th></tr></thead>
           <tbody>
-            ${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')"><td>${it?it.name:t.iid}</td><td><span class="badge ${t.type==='in'?'bg':'ba'}">${t.type==='in'?'입고':'출고'}</span></td><td style="font-family:monospace;font-weight:600;color:${t.type==='in'?'var(--green)':'var(--amber)'}">${t.type==='in'?'+':'-'}${t.qty}${it?it.unit:''}</td><td style="color:var(--text2)">${it&&it.producer?it.producer:'-'}</td><td style="color:var(--blue);font-family:monospace;font-weight:600">${it&&it.location?it.location:'-'}</td></tr>`;}).join('')}
+            ${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')"><td>${it?it.name:t.iid}</td><td><span class="badge ${t.type==='in'?'bg':'ba'}">${t.type==='in'?'입고':'출고'}</span></td><td style="font-family:monospace;font-weight:600;color:${t.type==='in'?'var(--green)':'var(--amber)'}">${t.type==='in'?'+':'-'}${t.qty}${it?it.unit:''}</td><td style="color:var(--text2)">${prodName(it)||'-'}</td><td style="color:var(--blue);font-family:monospace;font-weight:600">${it&&it.location?it.location:'-'}</td></tr>`;}).join('')}
           </tbody>
         </table>
         ${!txs.length?'<div style="text-align:center;padding:20px;color:var(--text3)">입출고 내역 없음</div>':''}
@@ -5303,7 +5303,7 @@ function invRowHtml(it, num){
     <td style="font-family:monospace;color:var(--text2);font-weight:500;font-size:12px;padding:11px 6px;white-space:nowrap">${it.rubberWeight?Number(it.rubberWeight).toFixed(2):'-'}</td>
     <td style="font-family:monospace;color:var(--text2);font-weight:500;font-size:12px;padding:11px 6px;white-space:nowrap">${it.steelWeight?Number(it.steelWeight).toFixed(2):'-'}</td>
     <td><span class="badge bgr" style="font-size:11px">${it.material||'-'}</span></td>
-    <td style="padding:11px 6px">${it.producer?`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start" onclick="event.stopPropagation();opD('${it.id}')">${it.producer.split(',').map(p=>p.trim()).filter(Boolean).map(p=>`<span style="background:var(--purple-bg);color:var(--purple);padding:3px 6px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">${p}</span>`).join('')}</div>`:'<span style="color:var(--text3)">-</span>'}</td>
+    <td style="padding:11px 6px">${prodName(it)?`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start" onclick="event.stopPropagation();opD('${it.id}')">${prodName(it).split(',').map(p=>p.trim()).filter(Boolean).map(p=>`<span style="background:var(--purple-bg);color:var(--purple);padding:3px 6px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">${p}</span>`).join('')}</div>`:'<span style="color:var(--text3)">-</span>'}</td>
     <td style="text-align:center">${prodBadge(it)}</td>
     <td>${sb(it)}</td>
     <td style="text-align:center">${getDraw(it.id)?'<span style="color:var(--blue);font-weight:700;font-size:13px">O</span>':'<span style="color:var(--red);font-weight:700;font-size:13px">X</span>'}</td>
@@ -6540,7 +6540,7 @@ function rAlert(){
             </div>
           </td>
           <td style="font-family:monospace;font-weight:600;color:var(--blue);font-size:12px">${i.id}</td>
-          <td style="color:var(--text2)">${i.producer||'-'}</td>
+          <td style="color:var(--text2)">${prodName(i)||'-'}</td>
           <td style="color:var(--text2);font-size:12px">${i.location||'-'}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--red)">${i.qty.toLocaleString()}${i.unit}</td>
           <td style="font-family:monospace;text-align:right;color:var(--text2)">${Math.round(shipOf(i.id).reduce((a,b)=>a+b,0)/3).toLocaleString()}${i.unit}</td>
@@ -6576,7 +6576,7 @@ function rAlert(){
             </div>
           </td>
           <td style="font-family:monospace;font-weight:600;color:var(--blue);font-size:12px">${i.id}</td>
-          <td style="color:var(--text2)">${i.producer||'-'}</td>
+          <td style="color:var(--text2)">${prodName(i)||'-'}</td>
           <td style="color:var(--text2);font-size:12px">${i.location||'-'}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--amber)">${i.qty.toLocaleString()}${i.unit}</td>
           <td style="font-family:monospace;text-align:right;color:var(--text2)">${Math.round(shipOf(i.id).reduce((a,b)=>a+b,0)/3).toLocaleString()}${i.unit}</td>
@@ -7477,6 +7477,24 @@ function poLatestOf(idx,iid){
   const l=idx[iid];if(!l||!l.length)return null;
   return l.slice().sort((x,y)=>String(y.date).localeCompare(String(x.date))||(y.ts||0)-(x.ts||0))[0];
 }
+// 생산자 표시용 (2026-12): 품목의 가장 마지막 생산 발주(발주일자 최신 → 등록시각 최신) 작업자 이름.
+// 생산자가 지정된 발주가 없으면 품목에 저장된 생산자. 화면 표시 전용 — 재고 데이터(producer)는 건드리지 않음.
+let _pwMap=null,_pwRef=null,_pwLen=-1;
+function prodName(it){
+  if(!it)return '';
+  if(pohData===null){poIdx();return it.producer||'';}
+  if(_pwRef!==pohData||_pwLen!==pohData.length){
+    _pwMap={};
+    pohData.forEach(x=>{
+      if(!x||!x.moldNo||!x.worker||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')))return;
+      const c=_pwMap[x.moldNo];
+      if(!c||String(x.date)>String(c.date)||(String(x.date)===String(c.date)&&(x.ts||0)>(c.ts||0)))_pwMap[x.moldNo]=x;
+    });
+    _pwRef=pohData;_pwLen=pohData.length;
+  }
+  const r=_pwMap[it.id];
+  return r?r.worker:(it.producer||'');
+}
 function poCellHtml(r){
   if(!r)return '<span style="color:var(--text3)">-</span>';
   return `<div style="line-height:1.4"><b>${poEsc(r.date)}</b>${r.worker?`<div style="font-size:11px;color:var(--text2)">${poEsc(r.worker)}</div>`:''}</div>`;
@@ -7485,7 +7503,7 @@ function poViewsRefresh(){
   try{
     const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
     const d=document.getElementById('d-po');if(d&&d.dataset.iid)d.innerHTML=poDetailInner(d.dataset.iid);
-    if(tab==='inv'){const ae=document.activeElement;if(!(ae&&ae.id))render();}
+    if(tab==='inv'||tab==='dash'||tab==='alert'){const ae=document.activeElement;if(!(ae&&ae.id))render();}
   }catch(e){}
 }
 function poDetailInner(iid){
@@ -14966,7 +14984,7 @@ function locRenderResults(q) {
         + '<div style="flex:1">'
         + '<div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">'
         + (d.location ? '<div style="font-size:20px;font-weight:900;color:var(--blue);letter-spacing:.04em;line-height:1.1">' + d.location + '</div>' : '<div style="font-size:20px;color:var(--text3)">위치 미등록</div>')
-        + '<div style="font-size:20px;font-weight:800;color:var(--text);font-family:monospace">' + d.id + (d.producer ? ' <span style="color:var(--purple);font-family:inherit;font-size:20px">· ' + d.producer + '</span>' : '') + '</div>'
+        + '<div style="font-size:20px;font-weight:800;color:var(--text);font-family:monospace">' + d.id + (prodName(d) ? ' <span style="color:var(--purple);font-family:inherit;font-size:20px">· ' + prodName(d) + '</span>' : '') + '</div>'
         + '</div>'
         + '<div style="font-size:15px;color:var(--text2);margin-top:5px;font-weight:600">' + d.name + (d.classNo ? ' <span style="color:var(--text3);font-family:monospace;font-size:13px">· ' + d.classNo + '</span>' : '') + '</div>'
         + pendBadge
@@ -15023,7 +15041,7 @@ function locOpenModal(id) {
     html += '<button class="btn bbl btn-full" onclick="locSaveProducer(&quot;' + d.id + '&quot;)">✓ 생산자 저장</button>';
     html += '</div>';
   } else {
-    html += '<div class="loc-mo-rows"><div class="loc-mo-row"><span class="k">생산자</span><span class="v">' + (d.producer || '-') + '</span></div></div>';
+    html += '<div class="loc-mo-rows"><div class="loc-mo-row"><span class="k">생산자</span><span class="v">' + (prodName(d) || '-') + '</span></div></div>';
   }
   document.getElementById('mo-title').textContent = '📍 ' + d.name;
   document.getElementById('mb').innerHTML = html;
