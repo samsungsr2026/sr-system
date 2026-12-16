@@ -7503,7 +7503,7 @@ function poViewsRefresh(){
   try{
     const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
     const d=document.getElementById('d-po');if(d&&d.dataset.iid)d.innerHTML=poDetailInner(d.dataset.iid);
-    if(tab==='inv'||tab==='dash'||tab==='alert'){const ae=document.activeElement;if(!(ae&&ae.id))render();}
+    if(tab==='inv'||tab==='dash'||tab==='alert'||tab==='pstat'){const ae=document.activeElement;if(!(ae&&ae.id))render();}
   }catch(e){}
 }
 function poDetailInner(iid){
@@ -9924,7 +9924,7 @@ function rPstat(){
   const byWorker={};
   inTxs.forEach(t=>{
     const it=inv.find(i=>i.id===t.iid);
-    const w=(it&&it.producer)||'-'; // producer 없으면 "-"
+    const w=prodName(it)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
     if(!byWorker[w])byWorker[w]={count:0,qty:0,txs:[]};
     byWorker[w].count++;
     byWorker[w].qty+=t.qty;
@@ -11247,7 +11247,7 @@ function pstatDetail(w){
   const list=txs.filter(t=>{
     if(t.type!=='in'||t.ts<startTs||t.ts>=endTs)return false;
     const it=inv.find(i=>i.id===t.iid);
-    const prod=(it&&it.producer)||'-';
+    const prod=prodName(it)||'-';
     return prod===w;
   }).sort((a,b)=>b.ts-a.ts);
   const totQty=list.reduce((s,t)=>s+t.qty,0);
