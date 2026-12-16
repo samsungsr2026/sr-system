@@ -7514,6 +7514,12 @@ function prodNameAt(it,ts){
   const r=(_pwlMap[it.id]||[]).find(x=>String(x.date)<=ymd);
   return r?r.worker:prodName(it);
 }
+// 입출고 기록 1건의 생산자 표시 (PDA 등록 내역과 같은 기준): 입고일 당시 마지막 생산 발주 작업자 → 마지막 발주 작업자 → 품목 생산자 → 기록된 이름
+function txProdName(t){
+  if(!t)return '';
+  const it=inv.find(i=>i.id===t.iid)||{id:t.iid};
+  return prodNameAt(it,t.ts)||t.w||'';
+}
 function poCellHtml(r){
   if(!r)return '<span style="color:var(--text3)">-</span>';
   return `<div style="line-height:1.4"><b>${poEsc(r.date)}</b>${r.worker?`<div style="font-size:11px;color:var(--text2)">${poEsc(r.worker)}</div>`:''}</div>`;
@@ -9943,7 +9949,7 @@ function rPstat(){
   const byWorker={};
   inTxs.forEach(t=>{
     const it=inv.find(i=>i.id===t.iid);
-    const w=prodNameAt(it,t.ts)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
+    const w=txProdName(t)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
     if(!byWorker[w])byWorker[w]={count:0,qty:0,txs:[]};
     byWorker[w].count++;
     byWorker[w].qty+=t.qty;
@@ -10027,7 +10033,7 @@ function rPstat(){
       <thead><tr><th>생산자</th><th>품명</th><th>금형번호</th><th>수량</th><th>일시</th><th>메모</th></tr></thead>
       <tbody>
         ${inTxs.slice().sort((a,b)=>b.ts-a.ts).map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')">
-          <td><strong>${t.w||'(미지정)'}</strong></td>
+          <td><strong>${txProdName(t)||'(미지정)'}</strong></td>
           <td>${it?it.name:t.iid}</td>
           <td style="font-family:monospace;color:var(--blue);font-size:12px">${t.iid}</td>
           <td style="font-family:monospace;font-weight:700;color:var(--green)">+${t.qty}${it?it.unit:''}</td>
@@ -11191,8 +11197,8 @@ function dashTodayIO(type,keepDate){
       <div style="flex:1;background:${bg};border-radius:8px;padding:12px 14px;text-align:center"><div style="font-size:11px;color:${col};margin-bottom:4px">${type==='in'?'입고':'출고'} 수량</div><div style="font-size:20px;font-weight:700;font-family:monospace;color:${col}">${sign}${totQty.toLocaleString()}개</div></div>
     </div>
     ${list.length?`<table class="tbl" style="font-size:12px">
-      <thead><tr><th>품명</th><th>금형번호</th><th>수량</th>${type==='out'?'<th>출고처</th>':''}<th>담당자</th><th>일시</th><th></th></tr></thead>
-      <tbody>${list.map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')" style="cursor:pointer"><td>${it?it.name:t.iid}</td><td style="font-family:monospace;color:var(--blue)">${t.iid}</td><td style="font-family:monospace;font-weight:700;color:${col}">${sign}${t.qty}${it?it.unit:''}</td>${type==='out'?`<td style="font-weight:600;white-space:nowrap">${txCo(t)?poEsc(txCo(t)):'<span style="color:var(--text3)">-</span>'}</td>`:''}<td style="color:var(--text2);white-space:nowrap">${t.w||'-'}</td><td style="color:var(--text3);white-space:nowrap">${new Date(t.ts).toLocaleDateString('ko',{month:'short',day:'numeric'})} ${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td><td style="white-space:nowrap" onclick="event.stopPropagation()"><button onclick="editTodayTx(${t.id},'${type}')" class="btn" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);padding:3px 8px;font-size:11px">수정</button> <button onclick="delTodayTx(${t.id},'${type}')" class="btn bbr" style="padding:3px 8px;font-size:11px">삭제</button></td></tr>`;}).join('')}</tbody>
+      <thead><tr><th>품명</th><th>금형번호</th><th>수량</th>${type==='out'?'<th>출고처</th>':''}<th>생산자</th><th>일시</th><th></th></tr></thead>
+      <tbody>${list.map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')" style="cursor:pointer"><td>${it?it.name:t.iid}</td><td style="font-family:monospace;color:var(--blue)">${t.iid}</td><td style="font-family:monospace;font-weight:700;color:${col}">${sign}${t.qty}${it?it.unit:''}</td>${type==='out'?`<td style="font-weight:600;white-space:nowrap">${txCo(t)?poEsc(txCo(t)):'<span style="color:var(--text3)">-</span>'}</td>`:''}<td style="color:var(--text2);white-space:nowrap">${txProdName(t)||'-'}</td><td style="color:var(--text3);white-space:nowrap">${new Date(t.ts).toLocaleDateString('ko',{month:'short',day:'numeric'})} ${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td><td style="white-space:nowrap" onclick="event.stopPropagation()"><button onclick="editTodayTx(${t.id},'${type}')" class="btn" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);padding:3px 8px;font-size:11px">수정</button> <button onclick="delTodayTx(${t.id},'${type}')" class="btn bbr" style="padding:3px 8px;font-size:11px">삭제</button></td></tr>`;}).join('')}</tbody>
     </table>`:'<div style="text-align:center;padding:20px;color:var(--text3)">'+dateLabel+' '+(type==='in'?'입고':'출고')+' 내역 없음</div>'}`;
   document.getElementById('ov').classList.add('on');
 }
@@ -11266,7 +11272,7 @@ function pstatDetail(w){
   const list=txs.filter(t=>{
     if(t.type!=='in'||t.ts<startTs||t.ts>=endTs)return false;
     const it=inv.find(i=>i.id===t.iid);
-    const prod=prodNameAt(it,t.ts)||'-';
+    const prod=txProdName(t)||'-';
     return prod===w;
   }).sort((a,b)=>b.ts-a.ts);
   const totQty=list.reduce((s,t)=>s+t.qty,0);
@@ -11662,7 +11668,7 @@ function opD(id){
           ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='in')[0];return t?new Date(t.ts).toLocaleDateString('ko',{year:'numeric',month:'long',day:'numeric'}):'기록없음';})()}
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">
-          ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='in')[0];return t?'+'+t.qty+it.unit+' · '+t.w+(t.memo?' · '+t.memo:''):'';})()}
+          ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='in')[0];return t?'+'+t.qty+it.unit+' · '+txProdName(t)+(t.memo?' · '+t.memo:''):'';})()}
         </div>
       </div>
       <div style="background:var(--amber-bg);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:12px 14px">
@@ -11671,7 +11677,7 @@ function opD(id){
           ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='out')[0];return t?new Date(t.ts).toLocaleDateString('ko',{year:'numeric',month:'long',day:'numeric'}):'기록없음';})()}
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">
-          ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='out')[0];return t?'-'+t.qty+it.unit+' · '+t.w+(t.memo?' · '+t.memo:''):'';})()}
+          ${(()=>{const t=txs.filter(x=>x.iid===id&&x.type==='out')[0];return t?'-'+t.qty+it.unit+' · '+txProdName(t)+(t.memo?' · '+t.memo:''):'';})()}
         </div>
       </div>
     </div>
@@ -11686,7 +11692,7 @@ function opD(id){
         ${itx.slice(0,8).map(t=>`<tr>
           <td><span class="badge ${t.type==='in'?'bg':'ba'}">${t.type==='in'?'입고':'출고'}</span></td>
           <td style="font-family:monospace;font-weight:700;color:${t.type==='in'?'var(--green)':'var(--amber)'}">${t.type==='in'?'+':'-'}${t.qty}${it.unit}</td>
-          <td style="color:var(--text2)">${t.w}</td>
+          <td style="color:var(--text2)">${txProdName(t)}</td>
           <td style="color:var(--text3);white-space:nowrap">${new Date(t.ts).toLocaleDateString('ko',{month:'short',day:'numeric'})} ${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
           <td style="color:var(--text3)">${t.memo||'-'}</td>
         </tr>`).join('')}

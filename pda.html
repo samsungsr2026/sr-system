@@ -994,7 +994,7 @@ function lastPoWorker(poData, moldNo) {
   return best ? best.worker : '';
 }
 // 오늘 입고/출고 등록 내역의 생산자 표시 (2026-12, PC 생산자별 입고 현황과 같은 기준):
-// 등록일 당일 또는 그 이전의 가장 마지막 생산 발주 작업자 → 없으면 가장 마지막 발주 작업자 → 없으면 등록 때 기록된 이름. 표시만 바꾸고 기록은 그대로.
+// 등록일 당일 또는 그 이전의 가장 마지막 생산 발주 작업자 → 없으면 가장 마지막 발주 작업자 → 없으면 품목 생산자 → 등록 때 기록된 이름 (PC txProdName과 동일). 표시만 바꾸고 기록은 그대로.
 var _pdaPo = null, _pdaPoAt = 0, _pdaPoBusy = false; // var: 초기화 중 목록이 먼저 그려져도 오류 없도록
 function pdaPoEnsure() {
   if (_pdaPoBusy || Date.now() - _pdaPoAt < 60000) return;
@@ -1015,7 +1015,8 @@ function txWorkerName(t) {
     const w = best ? best.worker : lastPoWorker(_pdaPo, t.iid);
     if (w) return w;
   }
-  return (t && t.w) || '';
+  const it = t && inv.find(i => i.id === t.iid);
+  return (it && it.producer) || (t && t.w) || '';
 }
 // 목록을 받아오는 사이 사용자가 생산자를 직접 바꿨으면 건드리지 않음
 function applyPoWorker(selId, before, poData, moldNo) {
