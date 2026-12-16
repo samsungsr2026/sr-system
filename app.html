@@ -7820,7 +7820,7 @@ function dprodInner(){
       </div>
       ${l.map(x=>`<div style="display:flex;align-items:center;margin-bottom:5px;gap:8px;${x.done?'opacity:.55':''}">
         ${poDoneBox(x)}
-        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${x._carry?` <span style="font-size:10px;color:var(--amber);font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}</span>
+        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?` <span style="font-size:10px;color:${x._carry?'var(--amber)':'var(--blue)'};font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}</span>
         <span style="font-size:12px;font-weight:700;font-family:monospace;color:var(--text2);white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}EA</span>
       </div>`).join('')}
     </div>`;
