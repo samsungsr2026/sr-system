@@ -5150,6 +5150,8 @@ function rDash(){
     </div>
   </div>
 
+  <div class="card" style="border-color:rgba(13,158,114,.25);margin-bottom:16px" id="rub-card">${rubCardInner()}</div>
+
   <!-- 좌: 미발행 발주서 / 우: 금일 생산 현황 -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
     <div class="card" style="border-color:rgba(212,32,72,.2)">
@@ -7778,6 +7780,61 @@ function shipLongHtml(){
 // 대시보드 오른쪽 카드: 출하 경고가 있으면 경고, 없으면 생산 발주 현황
 function dpoCardInner(){dpoEnsure();if(dpoLongView)return shipLongHtml();const w=shipWarnList();return w.length?shipWarnHtml(w):dpoInner();}
 function dpoCardBorder(){return shipWarnList().length?'rgba(212,32,72,.45)':'rgba(109,79,207,.25)';}
+// ── 대시보드: 월간 고무 사용량 (입고 기준 / 출고 기준) — 2026-12-23 정창식 요청 ──────────
+// 고무 사용량(kg) = 그 달 입고(또는 출고) 수량 × 품목의 고무 무게(kg/개). 날짜는 다른 대시보드 집계와 같이 등록일(ts) 기준.
+// '[상세수정] 재고조정'은 실제 입출고가 아니라 재고 숫자를 맞춘 기록이므로 제외. 조회 전용(데이터를 저장하지 않음).
+let rubOff=0;
+function rubMonth(){
+  const n=new Date(), a=new Date(n.getFullYear(),n.getMonth()+rubOff,1), b=new Date(a.getFullYear(),a.getMonth()+1,1);
+  return {from:a.getTime(),to:b.getTime(),label:a.getFullYear()+'년 '+(a.getMonth()+1)+'월'};
+}
+function rubCalc(type){
+  const m=rubMonth(), by={};
+  (txs||[]).forEach(t=>{
+    if(!t||t.type!==type||!(t.ts>=m.from&&t.ts<m.to)||String(t.memo||'').startsWith('[상세수정] 재고조정'))return;
+    by[t.iid]=(by[t.iid]||0)+(Number(t.qty)||0);
+  });
+  const im={}; inv.forEach(i=>{ if(i)im[i.id]=i; });
+  const rows=Object.keys(by).map(id=>{
+    const it=im[id]||{}, w=parseFloat(it.rubberWeight)||0;
+    return {id,name:it.name||'',classNo:it.classNo||'',mat:String(it.material||'').trim()||'미입력',qty:by[id],w,kg:by[id]*w};
+  });
+  const ok=rows.filter(r=>r.w>0).sort((a,b)=>b.kg-a.kg), none=rows.filter(r=>!(r.w>0)).sort((a,b)=>b.qty-a.qty);
+  const mats={}; ok.forEach(r=>{ mats[r.mat]=(mats[r.mat]||0)+r.kg; });
+  return {ok,none,kg:ok.reduce((s,r)=>s+r.kg,0),qty:rows.reduce((s,r)=>s+r.qty,0),kinds:rows.length,
+    mats:Object.keys(mats).map(k=>[k,mats[k]]).sort((a,b)=>b[1]-a[1])};
+}
+function rubKg(v){ return v.toLocaleString('ko',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+function rubCardInner(){
+  const m=rubMonth(), nav='padding:4px 12px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)';
+  const box=(type,title,col,bg)=>{
+    const r=rubCalc(type);
+    return `<div onclick="rubDetail('${type}')" style="background:var(--bg3);border-radius:10px;padding:14px 16px;cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:700;color:${col}">${title}</span><span style="font-size:11px;color:${col};font-weight:600">품목별 보기 →</span></div>
+      <div style="font-family:monospace;font-size:26px;font-weight:700;color:${col};margin:8px 0 2px">${rubKg(r.kg)} <span style="font-size:14px">kg</span></div>
+      <div style="font-size:12px;color:var(--text2)">${r.kinds}종 ${r.qty.toLocaleString()}개</div>
+      ${r.mats.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${r.mats.map(([k,v])=>`<span style="background:${bg};color:${col};border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600">${poEsc(k)} ${rubKg(v)}kg</span>`).join('')}</div>`:''}
+      ${r.none.length?`<div style="font-size:12px;color:var(--red);margin-top:10px">⚠️ 고무 무게가 없어 빠진 품목 ${r.none.length}종 ${r.none.reduce((s,x)=>s+x.qty,0).toLocaleString()}개</div>`:''}
+    </div>`;
+  };
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="card-title" style="margin-bottom:0">⚖️ 월간 고무 사용량</div>
+      <div style="display:flex;align-items:center;gap:8px"><button class="btn" style="${nav}" onclick="rubShift(-1)">◀</button>
+        <span style="font-size:14px;font-weight:700;min-width:96px;text-align:center">${m.label}</span>
+        <button class="btn" style="${nav};${rubOff>=0?'opacity:.4':''}" ${rubOff>=0?'disabled':''} onclick="rubShift(1)">▶</button></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${box('in','⬇ 입고 기준','var(--green)','var(--green-bg)')}${box('out','⬆ 출고 기준','var(--amber)','var(--amber-bg)')}</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">수량 × 제품 1개 고무 무게 (버·불량 제외, 재고조정 제외)</div>`;
+}
+function rubShift(d){ rubOff=Math.min(0,rubOff+d); const c=document.getElementById('rub-card'); if(c)c.innerHTML=rubCardInner(); }
+function rubDetail(type){
+  const r=rubCalc(type), m=rubMonth(), mono='font-family:monospace;text-align:right;white-space:nowrap';
+  const tr=(x,none)=>`<tr onclick="opD('${poEsc(x.id)}')" style="cursor:pointer"><td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.id)}</td><td style="font-family:monospace">${poEsc(x.classNo||'-')}</td><td>${poEsc(x.name||'-')}</td><td>${poEsc(x.mat)}</td><td style="${mono}">${x.qty.toLocaleString()}</td><td style="${mono}">${none?'<span style="color:var(--red)">없음</span>':+x.w.toFixed(4)}</td><td style="${mono};font-weight:700">${none?'-':x.kg.toLocaleString('ko',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`;
+  document.getElementById('mo-title').textContent=`⚖️ ${m.label} 고무 사용량 — ${type==='in'?'입고':'출고'} 기준`;
+  const mo=document.querySelector('.mo'); if(mo)mo.style.width='820px';
+  document.getElementById('mb').innerHTML=`<div class="info-box">합계 <strong>${rubKg(r.kg)}kg</strong> · ${r.kinds}종 ${r.qty.toLocaleString()}개${r.none.length?` · 고무 무게 없는 ${r.none.length}종은 합계에서 빠짐 (표 맨 아래)`:''}</div>
+    ${r.kinds?`<div style="max-height:60vh;overflow:auto"><table class="tbl" style="font-size:12px"><thead><tr><th>금형번호</th><th>품번</th><th>품명</th><th>재질</th><th style="text-align:right">수량</th><th style="text-align:right">개당(kg)</th><th style="text-align:right">합계(kg)</th></tr></thead><tbody>${r.ok.map(x=>tr(x)).join('')}${r.none.map(x=>tr(x,1)).join('')}</tbody></table></div>`:`<div style="text-align:center;padding:20px;color:var(--text3)">${m.label} ${type==='in'?'입고':'출고'} 내역 없음</div>`}`;
+  document.getElementById('ov').classList.add('on');
+}
 // ── 대시보드: 생산 발주 현황 (일·주·월 단위, ◀▶ 기간 이동) ─────────────────
 let dpoMode='week', dpoOff=0, _dpoWait=false;
 function dpoYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
