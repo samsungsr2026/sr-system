@@ -14397,6 +14397,7 @@ function doLogin(){
     setTimeout(batchImportDrawsFromGithub6,3900);
     setTimeout(batchImportDrawsFromGithub7,4500);
     setTimeout(batchImportDrawsFromGithub8,5100);
+    setTimeout(importMatWeight20261223,1200);
   }
 }
 // 부품번호(classNo) 매칭 도면 일괄 첨부 — 2026-07-16 정창식 요청, 1회성 마이그레이션
@@ -14775,6 +14776,111 @@ async function batchImportDrawsFromGithub8(){
   if(failCount===0) localStorage.setItem('sr-draws-batch-import-20260720-8-v1','1');
   tst('✅ 도면 일괄 첨부 완료(8차): '+okCount+'건 성공'+(failCount?' · '+failCount+'건 실패(다음 로그인 때 재시도)':'')+(skipped.length?' · 매칭없음 '+skipped.join(',')+' ('+skipped.length+'건)':''), 6000);
   render();
+}
+// ── 재질·고무무게·스틸무게 일괄 입력 — 2026-12-23 정창식 요청 (부품 별 무게.xlsx), 1회성 ──
+// 품번(classNo/추가 품번)이 일치하는 품목의 "비어 있는" 재질·고무무게·스틸무게만 채운다. 다른 필드와 이미 입력된 값은 건드리지 않음.
+// 이미 다른 값이 들어 있으면 덮어쓰지 않고 결과창에 비교표로 보여준 뒤 버튼을 눌렀을 때만 엑셀 값으로 바꾼다.
+// 완료 표시는 서버(/sr/oneTime)에 남겨 전 기기 통틀어 1회만 실행. 저장이 서버에서 확인된 뒤에만 완료 표시함.
+const MW_FLAG='sr/oneTime/matWeight20261223';
+const MW_FIELDS=[['material','재질',1],['rubberWeight','고무 무게',2],['steelWeight','스틸 무게',3]];
+let _mwBusy=false,_mwDiffs=[];
+function mwNorm(s){ return String(s===undefined||s===null?'':s).replace(/\s/g,'').toUpperCase().replace(/-+$/,'').replace(/^P(?=\d)/,''); }
+function mwSame(f,a,b){ return f==='material'?String(a).trim().toUpperCase()===String(b).trim().toUpperCase():Math.abs(Number(a)-Number(b))<1e-6; }
+function mwEmpty(f,v){ return v===undefined||v===null||String(v).trim()===''||(f!=='material'&&Number(v)===0); }
+function mwPlan(list,rows){
+  const exact={},loose={};
+  rows.forEach(r=>{ exact[r[0]]=r; const k=mwNorm(r[0]); if(!loose[k])loose[k]=r; });
+  const used=new Set(),fills=[],diffs=[]; let matched=0;
+  list.forEach(it=>{
+    if(!it||it.id===undefined)return;
+    const codes=[it.classNo].concat(Array.isArray(it.altClassNo)?it.altClassNo:[]).filter(Boolean);
+    let row=null;
+    for(const c of codes){ row=exact[String(c).replace(/\s/g,'').toUpperCase()]||loose[mwNorm(c)]||null; if(row)break; }
+    codes.forEach(c=>{ const r=loose[mwNorm(c)]; if(r)used.add(mwNorm(r[0])); });
+    if(!row)return;
+    matched++;
+    MW_FIELDS.forEach(([f,label,ix])=>{
+      const v=row[ix]; if(v===null||v==='')return; // 엑셀에 값이 없으면(또는 0) 그대로 둠
+      const x={id:it.id,classNo:it.classNo||'',name:it.name||'',f,label,old:it[f],val:String(v)};
+      if(mwEmpty(f,it[f]))fills.push(x); else if(!mwSame(f,it[f],v))diffs.push(x);
+    });
+  });
+  return {matched,fills,diffs,unused:rows.filter(r=>(r[2]||r[3])&&!used.has(mwNorm(r[0])))};
+}
+// 화면을 쓰고 있는 중(팝업 열림/저장 중)이면 끝날 때까지 기다림
+async function mwWaitIdle(){
+  while(document.getElementById('ov').classList.contains('on')||_svBusy||_invSaving||Date.now()-_lastSave<8000) await new Promise(r=>setTimeout(r,700));
+}
+// 서버 최신 재고를 받아 그 위에 지정 값만 반영하고, 서버에 실제로 저장됐는지 다시 읽어 확인
+async function mwApply(makeChanges){
+  await mwWaitIdle();
+  const fresh=await cfGet('inv');
+  if(!Array.isArray(fresh)||!fresh.length)return null;
+  if(_svBusy||_invSaving)return null;
+  inv=fresh.filter(Boolean); snapshotInvBaseline();
+  const changes=makeChanges(inv);
+  if(!changes.length)return changes;
+  changes.forEach(c=>{ const it=inv.find(i=>i.id===c.id); if(it)it[c.f]=c.val; });
+  sv();
+  for(let n=0;n<60&&(_svBusy||_invSaving);n++) await new Promise(r=>setTimeout(r,500));
+  const chk=await cfGet('inv');
+  if(!Array.isArray(chk))return null;
+  const m={}; chk.forEach(i=>{ if(i)m[i.id]=i; });
+  return changes.every(c=>!m[c.id]||mwSame(c.f,m[c.id][c.f],c.val))?changes:null;
+}
+async function importMatWeight20261223(){
+  if(_mwBusy||!isMaster()||localStorage.getItem('sr-matweight-20261223')==='1')return;
+  _mwBusy=true;
+  try{
+    const fr=await fetch(`${FB}/${MW_FLAG}.json`); if(!fr.ok)throw new Error('서버 확인 실패');
+    if(await fr.json()){ localStorage.setItem('sr-matweight-20261223','1'); return; }
+    const dr=await fetch('importData/matweight-20261223.json'); if(!dr.ok)throw new Error('자료 파일 받기 실패');
+    const rows=await dr.json();
+    let plan=null;
+    const done=await mwApply(list=>{ plan=mwPlan(list,rows); return plan.fills; });
+    if(!done)throw new Error('서버 저장 확인 실패');
+    const cnt=f=>done.filter(c=>c.f===f).length;
+    const items=new Set(done.map(c=>c.id)).size;
+    const sum=`품번 일치 ${plan.matched}개 품목 중 ${items}개 입력 (재질 ${cnt('material')} · 고무 ${cnt('rubberWeight')} · 스틸 ${cnt('steelWeight')})`;
+    await cfPutPath(MW_FLAG,{at:Date.now(),by:curUser?curUser.name:'',summary:sum});
+    localStorage.setItem('sr-matweight-20261223','1');
+    addLog('other','재질·무게 일괄 입력 (부품 별 무게 엑셀)',sum+(plan.diffs.length?` / 기존 값과 달라 유지 ${plan.diffs.length}건`:''));
+    _mwDiffs=plan.diffs;
+    if(tab==='dash'||tab==='inv')render();
+    await mwWaitIdle();
+    mwShowResult(sum,plan);
+  }catch(e){
+    tst('⚠️ 재질·무게 일괄 입력을 마치지 못했습니다 ('+(e&&e.message||e)+') — 새로고침하면 다시 시도합니다',7000);
+  }finally{ _mwBusy=false; }
+}
+function mwShowResult(sum,plan){
+  const h=s=>String(s===undefined||s===null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const box='max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-top:6px';
+  document.getElementById('mo-title').textContent='✅ 재질·무게 일괄 입력 결과';
+  document.getElementById('mb').innerHTML=`
+    <div class="info-box">${h(sum)}</div>
+    ${plan.diffs.length?`<div style="font-size:13px;font-weight:700;margin-top:12px">기존 값과 엑셀 값이 다른 항목 ${plan.diffs.length}건 (기존 값 유지 중)</div>
+    <div style="${box}"><table class="tbl" style="font-size:12px"><thead><tr><th>품번</th><th>금형번호</th><th>항목</th><th>기존</th><th>엑셀</th></tr></thead><tbody>
+    ${plan.diffs.map(d=>`<tr><td>${h(d.classNo)}</td><td>${h(d.id)}</td><td>${d.label}</td><td>${h(d.old)}</td><td style="font-weight:700">${h(d.val)}</td></tr>`).join('')}</tbody></table></div>
+    <button id="mw-over" class="btn bba btn-full" style="margin-top:8px" onclick="mwOverwrite()">위 ${plan.diffs.length}건을 엑셀 값으로 바꾸기</button>`:''}
+    ${plan.unused.length?`<div style="font-size:13px;font-weight:700;margin-top:14px">엑셀에는 있지만 시스템에 없는 품번 ${plan.unused.length}건</div>
+    <div style="${box}"><table class="tbl" style="font-size:12px"><thead><tr><th>품번</th><th>품명</th><th>재질</th><th>고무</th><th>스틸</th></tr></thead><tbody>
+    ${plan.unused.map(r=>`<tr><td>${h(r[0])}</td><td>${h(r[4])}</td><td>${h(r[1]||'-')}</td><td>${h(r[2]||'-')}</td><td>${h(r[3]||'-')}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <button class="btn bbl btn-full" style="margin-top:14px" onclick="cmo()">닫기</button>`;
+  document.getElementById('ov').classList.add('on');
+}
+async function mwOverwrite(){
+  if(!isMaster()||_mwBusy||!_mwDiffs.length)return;
+  _mwBusy=true; cmo(); tst('💾 엑셀 값으로 바꾸는 중...',4000);
+  try{
+    // 결과창을 띄운 뒤 다른 기기에서 고친 값은 건드리지 않음 (표에 보여준 기존 값 그대로인 것만 변경)
+    const done=await mwApply(list=>_mwDiffs.filter(d=>{ const it=list.find(i=>i.id===d.id); return it&&String(it[d.f])===String(d.old); }));
+    if(!done)throw new Error('서버 저장 확인 실패');
+    addLog('other','재질·무게 엑셀 값으로 변경',done.map(d=>`${d.classNo}(${d.id}) ${d.label}: ${d.old} → ${d.val}`).join(' / '));
+    _mwDiffs=[]; tst('✅ '+done.length+'건 엑셀 값으로 변경 완료',4000);
+    if(tab==='dash'||tab==='inv')render();
+  }catch(e){ tst('⚠️ 변경 실패: '+(e&&e.message||e),5000); }
+  finally{ _mwBusy=false; }
 }
 // 마스터 로그인 시 승인 대기 항목 알림 팝업 — '승인 대기' 화면에 나오는 모든 항목(관리자 변경요청 전체 + 근태신청) + 업무일지 미승인 표시
 // 1차 배치 임포트(2026-07-16, batchImportDrawsFromGithub2) 당시 9MB짜리 TIFF(classNo 14518967) 파일이
@@ -15288,6 +15394,7 @@ async function ensureAttachData(f){
   return false;
 }
 manualSyncAll(); // 페이지를 처음 열 때는 한 번만 자동으로 최신 데이터를 받아옴 (이후부터는 반복 자동확인 없이 버튼으로만)
+if(isMaster())setTimeout(importMatWeight20261223,4000); // 이미 마스터로 로그인된 채 새로고침한 경우 (1회성)
 // 모든 input[type=number,text,date] 클릭 시 전체 선택
 document.addEventListener('click',function(e){
   if(e.target&&(e.target.tagName==='INPUT')&&
