@@ -1023,7 +1023,8 @@ function applyPoWorker(selId, before, poData, moldNo) {
   const w = lastPoWorker(poData, moldNo);
   const sel = document.getElementById(selId);
   if (!w || !sel || sel.value !== before) return;
-  if (Array.from(sel.options).some(o => o.value === w)) sel.value = w;
+  if (!Array.from(sel.options).some(o => o.value === w)) sel.add(new Option(w, w)); // PC 생산 발주에서 직접 입력한 생산자
+  sel.value = w;
 }
 function inPoYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 async function loadInPo(moldNo) {

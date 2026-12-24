@@ -7289,7 +7289,27 @@ window.onload=function(){
 
 
 // ── 생산 발주 (금형번호 검색 → 발주수량 입력 → 포장수량 단위로 제품 태그 출력) ──────────
-let poSq='', poId='', poDate='', poQty='', poPack='', poWorker='';
+let poSq='', poId='', poDate='', poQty='', poPack='', poWorker='', poWorkerDirect=false;
+// 생산자: 새 발주를 시작할 때마다 '선택 안함'으로 초기화하고, 선택(또는 직접 입력)해야만 발주할 수 있음 (2026-12-24)
+function poWorkerSel(v){
+  poWorkerDirect=v==='__direct__';
+  poWorker=poWorkerDirect?'':v;
+  const d=document.getElementById('po-worker-direct'),s=document.getElementById('po-worker');
+  if(s)s.style.borderColor='';
+  if(d){d.value='';d.style.borderColor='';d.style.display=poWorkerDirect?'block':'none';if(poWorkerDirect)d.focus();}
+}
+function poWorkerType(el){ // '|'와 ','는 태그 QR·생산자 목록의 구분 기호라 이름에서 뺌
+  poWorker=el.value.replace(/[|,<>"]/g,' ').replace(/\s+/g,' ').trim();
+  if(poWorker)el.style.borderColor='';
+}
+function poWorkerReset(){const s=document.getElementById('po-worker');if(s)s.value='';poWorkerSel('');}
+function poWorkerOk(){
+  if(poWorker)return true;
+  const el=document.getElementById(poWorkerDirect?'po-worker-direct':'po-worker');
+  if(el){el.style.borderColor='var(--red)';el.focus();}
+  tst(poWorkerDirect?'⚠️ 생산자 이름을 입력하세요':'⚠️ 생산자를 선택하세요',3000);
+  return false;
+}
 // 품목별 마지막 생산 발주 정보(발주일자·수량·생산자) — 이 PC에 저장. 이후 '제품 태그' 일반 출력 시 QR에 그대로 사용
 function poLastAll(){try{return JSON.parse(localStorage.getItem('sr-po-last')||'{}')||{};}catch(e){return {};}}
 function poLastGet(id){const o=poLastAll()[id];return (o&&o.date)?o:null;}
@@ -7368,7 +7388,7 @@ function poSearch(val,ev){
 }
 function poPick(id){
   const it=inv.find(x=>x.id===id);if(!it)return;
-  poId=id;poQty='';poPack=String((it.packUnit&&it.packUnit>0)?it.packUnit:10);
+  poId=id;poQty='';poWorker='';poWorkerDirect=false;poPack=String((it.packUnit&&it.packUnit>0)?it.packUnit:10);
   const box=document.getElementById('po-results');if(box)box.innerHTML='';
   const sel=document.getElementById('po-sel');if(sel)sel.innerHTML=poSelHtml();
   setTimeout(()=>{const q=document.getElementById('po-qty');if(q)q.focus();},50);
@@ -7387,7 +7407,8 @@ function poSelHtml(){
     </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
       <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">생산자</label>
-        <select class="fi" id="po-worker" onchange="poWorker=this.value"><option value="">-- 선택 안함 --</option>${(WK||[]).map(w=>`<option value="${poEsc(w)}"${w===poWorker?' selected':''}>${poEsc(w)}</option>`).join('')}</select></div>
+        <select class="fi" id="po-worker" onchange="poWorkerSel(this.value)"><option value="">-- 선택 안함 --</option>${(WK||[]).map(w=>`<option value="${poEsc(w)}"${!poWorkerDirect&&w===poWorker?' selected':''}>${poEsc(w)}</option>`).join('')}<option value="__direct__"${poWorkerDirect?' selected':''}>✏️ 직접 입력</option></select>
+        <input type="text" class="fi" id="po-worker-direct" maxlength="20" placeholder="생산자 이름 입력" value="${poWorkerDirect?poEsc(poWorker):''}" oninput="poWorkerType(this)" style="margin-top:6px;display:${poWorkerDirect?'block':'none'}"></div>
       <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">발주일자</label>
         <input type="date" class="fi" id="po-date" value="${poEsc(poDate)}" onchange="poDate=this.value;poCalc()"></div>
       <div style="flex:1;min-width:150px"><label class="fl" style="display:block;font-size:12px;color:var(--text3);margin-bottom:4px">발주수량 (EA)</label>
@@ -7406,6 +7427,7 @@ async function poConfirm(){
   if(_poConfirmBusy)return;
   const it=inv.find(x=>x.id===poId);
   if(!it){tst('품목을 먼저 선택하세요');return;}
+  if(!poWorkerOk())return;
   if(!poDate){tst('발주일자를 입력하세요');return;}
   const q=parseInt(poQty),pk=parseInt(poPack);
   if(!(q>0)){tst('발주수량을 입력하세요');return;}
@@ -7416,6 +7438,7 @@ async function poConfirm(){
   poLastSet(it.id,{date:poDate,qty:q,worker:poWorker});
   const ok=await poSaveRecord(rec);
   _poConfirmBusy=false;if(b)b.disabled=false;
+  if(poId===it.id)poWorkerReset(); // 다음 발주는 생산자를 다시 선택
   if(ok)tst(`✅ ${it.id} 생산 발주 등록 완료 (${q.toLocaleString()}EA)`);
 }
 function poPlan(){
@@ -7434,6 +7457,7 @@ function poCalc(){
 function poPrint(){
   const it=inv.find(x=>x.id===poId);
   if(!it){tst('품목을 먼저 선택하세요');return;}
+  if(!poWorkerOk())return;
   if(!poDate){tst('발주일자를 입력하세요');return;}
   const p=poPlan();
   if(!p){tst('발주수량과 포장수량을 입력하세요');return;}
@@ -7445,6 +7469,7 @@ function poPrint(){
   poLastSet(it.id,{date:poDate,qty:p.q,worker:poWorker});
   printBarcodes({slip:{slip:true,id:it.id,order:{date:poDate,qty:p.q,worker:poWorker||''}},labels,info:`${it.id} · 발주일자 ${poDate} · 발주수량 ${p.q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''} · 맨 앞 1칸은 작업자용 발주표(잘라서 전달) + 태그 ${p.n}장 + 여분 ${p.extra}장 (A4 ${p.pages}장)`});
   poSaveRecord({id:poNewId(),moldNo:it.id,name:it.name||'',classNo:it.classNo||'',date:poDate,qty:p.q,pack:p.pk,tags:p.n,worker:poWorker||'',ts:Date.now()});
+  poWorkerReset(); // 다음 발주는 생산자를 다시 선택
 }
 
 // ── 생산 발주 이력 / 월별 현황 ─────────────────────────────────────────────
