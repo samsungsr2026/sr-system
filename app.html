@@ -3787,6 +3787,7 @@ function dots(){
 function go(t){
   // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
   if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
+  if(t==='porder')poReset(); // 생산 발주는 들어올 때마다 빈 화면으로 시작
   tab=t;
   const stb=document.getElementById('scroll-top-btn');
   if(stb&&t!=='inv'&&t!=='alert')stb.style.display='none';
@@ -3815,6 +3816,7 @@ function go(t){
 window.addEventListener('popstate', function(e){
   let t = e.state?.tab || 'dash';
   if(t==='plan') t='dash'; // 생산계획서 메뉴 삭제됨
+  if(t==='porder'&&tab!=='porder')poReset();
   tab = t;
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('on'));
   const nb=document.getElementById('nb-'+t);
@@ -7301,6 +7303,10 @@ function poWorkerSel(v){
 function poWorkerType(el){ // '|'와 ','는 태그 QR·생산자 목록의 구분 기호라 이름에서 뺌
   poWorker=el.value.replace(/[|,<>"]/g,' ').replace(/\s+/g,' ').trim();
   if(poWorker)el.style.borderColor='';
+}
+// 다른 메뉴에 갔다 다시 들어오면 앞전 품목·검색어·수량이 남지 않게 비움 (발주일자는 오늘로)
+function poReset(){poSq='';poId='';poDate='';poQty='';poPack='';poWorker='';poWorkerDirect=false;
+  const ae=document.activeElement;if(ae&&ae.blur)ae.blur(); // 입력칸에 커서가 있으면 render()가 화면을 다시 그리지 않으므로 해제
 }
 function poWorkerReset(){const s=document.getElementById('po-worker');if(s)s.value='';poWorkerSel('');}
 function poWorkerOk(){
