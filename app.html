@@ -7496,6 +7496,7 @@ async function poFlushPending(){
   for(const rec of q){const r=await cfPutPath('srPO/'+rec.id,rec);if(!r.ok)left.push(rec);}
   poPendingSet(left);
 }
+let pohTab='wait'; // 생산 발주 현황 탭: wait=발주(미완료), done=완료
 let pohMonth='', pohQ='', pohData=null, pohErr=false, pohAt=0;
 // ── 입출고·재고 화면에서 쓰는 생산 발주 연결(생산자·발주일자) ─────────────────
 let _poBusy=false;
@@ -7633,8 +7634,10 @@ function pohBodyHtml(){
   const mo=pohMonth||poToday().slice(0,7);
   const q=(pohQ||'').trim();
   const inMonth=pohData.filter(x=>String(x.date||'').slice(0,7)===mo);
-  const list=inMonth.filter(x=>!q||ciInc(x.moldNo,q)||ciInc(x.name,q)||ciInc(x.classNo,q)||ciInc(x.worker,q))
-    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
+  const isDone=pohTab==='done';
+  const found=inMonth.filter(x=>!q||ciInc(x.moldNo,q)||ciInc(x.name,q)||ciInc(x.classNo,q)||ciInc(x.worker,q));
+  const list=found.filter(x=>!!x.done===isDone)
+    .sort((a,b)=>(isDone?((b.done.ts||0)-(a.done.ts||0)):0)||String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
   const totQty=list.reduce((s,x)=>s+(Number(x.qty)||0),0);
   const molds=new Set(list.map(x=>x.moldNo)).size;
   const byW={};list.forEach(x=>{const w=x.worker||'(미지정)';(byW[w]=byW[w]||{n:0,q:0});byW[w].n++;byW[w].q+=Number(x.qty)||0;});
@@ -7643,10 +7646,13 @@ function pohBodyHtml(){
   const byM={};pohData.forEach(x=>{const k=String(x.date||'').slice(0,7);if(!k)return;(byM[k]=byM[k]||{n:0,q:0});byM[k].n++;byM[k].q+=Number(x.qty)||0;});
   const months=Object.keys(byM).sort().reverse().slice(0,12);
   const canDel=canEdit();
+  const nDone=found.filter(x=>x.done).length;
+  const tb=(k,l,n,c)=>`<button class="btn" id="poh-tab-${k}" style="flex:1;padding:12px 16px;font-size:15px;font-weight:800;${pohTab===k?`background:${c};color:#fff;border:1px solid ${c}`:'background:var(--bg3);color:var(--text2);border:1px solid var(--border)'}" onclick="pohTab='${k}';pohUpdate()">${l} ${n}건</button>`;
   return `
+  <div style="display:flex;gap:8px;margin-bottom:16px">${tb('wait','🏷️ 발주',found.length-nDone,'var(--blue)')}${tb('done','✅ 완료',nDone,'var(--green)')}</div>
   ${pohErr?'<div class="warn-box" style="margin-bottom:12px">서버에서 발주 이력을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요. (이 PC에 임시 보관된 내역만 표시 중)</div>':''}
   <div class="stat-row">
-    <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${list.length}</div><div class="stat-label">${mo.replace('-','년 ')}월 발주 건수</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${list.length}</div><div class="stat-label">${mo.replace('-','년 ')}월 ${isDone?'완료':'발주(미완료)'} 건수</div></div>
     <div class="stat-card"><div class="stat-val">${totQty.toLocaleString()}</div><div class="stat-label">총 발주수량 (EA)</div></div>
     <div class="stat-card"><div class="stat-val">${molds}</div><div class="stat-label">발주 품목 수</div></div>
     <div class="stat-card"><div class="stat-val">${wk.filter(w=>w[0]!=='(미지정)').length}</div><div class="stat-label">생산자 수</div></div>
@@ -7658,13 +7664,13 @@ function pohBodyHtml(){
   ${wk.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">생산자별</div><div style="display:flex;gap:8px;flex-wrap:wrap">${wk.map(([w,d])=>`
     <span style="padding:6px 12px;border-radius:20px;background:var(--bg3);font-size:12px;font-weight:600;color:var(--text)">${poEsc(w)} · ${d.n}건 · ${d.q.toLocaleString()}EA</span>`).join('')}</div></div>`:''}
   <div class="card">
-    ${!list.length?`<div style="text-align:center;padding:40px;color:var(--text3)">${inMonth.length?'검색 결과가 없습니다':'이 달의 생산 발주 내역이 없습니다'}</div>`:`
+    ${!list.length?`<div style="text-align:center;padding:40px;color:var(--text3)">${!inMonth.length?'이 달의 생산 발주 내역이 없습니다':q?'검색 결과가 없습니다':isDone?'이 달 발주 중 완료된 내역이 없습니다':'이 달 발주는 모두 완료되었습니다'}</div>`:`
     <div style="overflow-x:auto"><table class="tbl" style="min-width:900px">
       <thead><tr><th style="width:56px">완료</th><th>발주일자</th><th>금형번호</th><th>품명</th><th>부품번호</th><th>발주수량</th><th>포장수량</th><th>태그</th><th>생산자</th><th>완료 처리</th>${canDel?'<th></th>':''}</tr></thead>
-      <tbody>${list.map(x=>`<tr style="${x.done?'opacity:.55':''}">
+      <tbody>${list.map(x=>`<tr>
         <td style="text-align:center">${poDoneBox(x)}</td>
         <td style="font-family:monospace">${poEsc(x.date)}</td>
-        <td style="font-family:monospace;font-weight:700;color:var(--blue);${x.done?'text-decoration:line-through':''}">${poEsc(x.moldNo)}</td>
+        <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.moldNo)}</td>
         <td>${poEsc(x.name)}</td>
         <td style="font-family:monospace">${poEsc(x.classNo||'-')}</td>
         <td style="font-weight:700">${(Number(x.qty)||0).toLocaleString()}</td>
@@ -7955,6 +7961,9 @@ function dprodInner(){
   const esc=poEsc;
   const today=poToday();
   const po=poWorkList(today,today,true);
+  // 완료한 날부터 3일까지만 표시하고 그 뒤에는 숨김 (예: 25일 완료 → 28일까지 보이고 29일부터 숨김). 지난 완료분은 생산 발주 현황 [완료] 탭에서 확인
+  const dl=new Date();dl.setHours(0,0,0,0);dl.setDate(dl.getDate()-3);
+  Object.keys(po).forEach(w=>{po[w]=po[w].filter(x=>!x.done||!x.done.ts||x.done.ts>=dl.getTime());if(!po[w].length)delete po[w];});
   const workers=[...new Set([...Object.keys(po),...prodAttNames(today,today)])].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다'}</div>`;
   return `<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">${workers.map(w=>{
