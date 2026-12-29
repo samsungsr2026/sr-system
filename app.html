@@ -786,6 +786,10 @@ select.fi option{background:#fff;color:#111}
 <div class="ov" id="ov">
   <div class="mo"><div class="mo-head"><div class="mo-title" id="mo-title"></div><button class="mo-close" onclick="cmo()">✕</button></div><div id="mb"></div></div>
 </div>
+<!-- 월간 고무 사용량 품목별 표: 제품 상세(ov)가 이 위에 뜨고, 상세를 닫아도 이 표는 그대로 남음 -->
+<div class="ov" id="rub-ov" style="z-index:190">
+  <div class="mo" style="width:820px"><div class="mo-head"><div class="mo-title" id="rub-title"></div><button class="mo-close" onclick="rubClose()">✕</button></div><div id="rub-mb"></div></div>
+</div>
 
 <!-- 이미지 확대보기 -->
 <div class="ov" id="ov-img" onclick="if(event.target===this)this.classList.remove(&#39;on&#39;)" style="z-index:250">
@@ -3787,6 +3791,7 @@ function dots(){
 function go(t){
   // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
   if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
+  rubClose();
   if(t==='porder')poReset(); // 생산 발주는 들어올 때마다 빈 화면으로 시작
   tab=t;
   const stb=document.getElementById('scroll-top-btn');
@@ -3816,6 +3821,7 @@ function go(t){
 window.addEventListener('popstate', function(e){
   let t = e.state?.tab || 'dash';
   if(t==='plan') t='dash'; // 생산계획서 메뉴 삭제됨
+  rubClose();
   if(t==='porder'&&tab!=='porder')poReset();
   tab = t;
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('on'));
@@ -6395,10 +6401,11 @@ function rInHist(){
           <option value=""${inHistEtc===''?' selected':''}>-- 기타 업체 전체 --</option>
           ${inHistEtcList().map(c=>`<option value="${poEsc(c)}"${inHistEtc===c?' selected':''}>${poEsc(c)}</option>`).join('')}
         </select>
-      </div>`:`<div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
+      </div>`:''}
+      <div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
         <label class="fl">품명 / 금형번호 / 부품번호 검색</label>
         <input type="text" class="fi" placeholder="검색어 입력..." value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
-      </div>`}
+      </div>
       <div class="fg" style="margin-bottom:0">
         <label class="fl">시작일</label>
         <input type="date" class="fi" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)">
@@ -6449,7 +6456,7 @@ function rInHistBody(){
       return c.toLowerCase()===inHistCo.toLowerCase();
     });
   }
-  if(isIn&&inHistQ&&inHistQ.trim()){
+  if(inHistQ&&inHistQ.trim()){
     const q=inHistQ.trim().toUpperCase();
     list=list.filter(t=>{
       const it=inv.find(i=>i.id===t.iid);
@@ -6460,7 +6467,7 @@ function rInHistBody(){
   }
   list=list.slice().sort((a,b)=>b.ts-a.ts);
   const _pidx=poIdx();
-  if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다${(!isIn&&inHistCo&&inHistCo!=='__none__')?'<div style="font-size:12px;margin-top:8px">이 회사로 등록된 출고가 없습니다</div>':''}</div>`;
+  if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다${(!isIn&&inHistCo&&inHistCo!=='__none__'&&!inHistQ.trim())?'<div style="font-size:12px;margin-top:8px">이 회사로 등록된 출고가 없습니다</div>':''}</div>`;
 
   const groups={};
   const order=[];
@@ -7874,14 +7881,24 @@ function rubCardInner(){
     <div style="font-size:11px;color:var(--text3);margin-top:10px">수량 × 제품 1개 고무 무게 (버·불량 제외, 재고조정 제외)</div>`;
 }
 function rubShift(d){ rubOff=Math.min(0,rubOff+d); const c=document.getElementById('rub-card'); if(c)c.innerHTML=rubCardInner(); }
+let rubOpen=''; // 열려 있는 품목별 표 ('in' | 'out' | '')
+function rubClose(){rubOpen='';const o=document.getElementById('rub-ov');if(o)o.classList.remove('on');}
+// 상세 화면에서 무게 등을 고친 뒤 돌아왔을 때 합계를 다시 계산 (보던 위치 유지)
+function rubRefresh(){
+  if(!rubOpen)return;
+  const top=document.getElementById('rub-scroll')?.scrollTop||0;
+  rubDetail(rubOpen);
+  const b=document.getElementById('rub-scroll');if(b)b.scrollTop=top;
+  const c=document.getElementById('rub-card');if(c)c.innerHTML=rubCardInner();
+}
 function rubDetail(type){
+  rubOpen=type;
   const r=rubCalc(type), m=rubMonth(), mono='font-family:monospace;text-align:right;white-space:nowrap';
   const tr=(x,none)=>`<tr onclick="opD('${poEsc(x.id)}')" style="cursor:pointer"><td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.id)}</td><td style="font-family:monospace">${poEsc(x.classNo||'-')}</td><td>${poEsc(x.name||'-')}</td><td>${poEsc(x.mat)}</td><td style="${mono}">${x.qty.toLocaleString()}</td><td style="${mono}">${none?'<span style="color:var(--red)">없음</span>':+x.w.toFixed(4)}</td><td style="${mono};font-weight:700">${none?'-':x.kg.toLocaleString('ko',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`;
-  document.getElementById('mo-title').textContent=`⚖️ ${m.label} 고무 사용량 — ${type==='in'?'입고':'출고'} 기준`;
-  const mo=document.querySelector('.mo'); if(mo)mo.style.width='820px';
-  document.getElementById('mb').innerHTML=`<div class="info-box">합계 <strong>${rubKg(r.kg)}kg</strong> · ${r.kinds}종 ${r.qty.toLocaleString()}개${r.none.length?` · 고무 무게 없는 ${r.none.length}종은 합계에서 빠짐 (표 맨 아래)`:''}</div>${r.none.length?`<div style="margin-bottom:12px">${rubNoneHtml(r.none)}</div>`:''}
-    ${r.kinds?`<div style="max-height:60vh;overflow:auto"><table class="tbl" style="font-size:12px"><thead><tr><th>금형번호</th><th>품번</th><th>품명</th><th>재질</th><th style="text-align:right">수량</th><th style="text-align:right">개당(kg)</th><th style="text-align:right">합계(kg)</th></tr></thead><tbody>${r.ok.map(x=>tr(x)).join('')}${r.none.map(x=>tr(x,1)).join('')}</tbody></table></div>`:`<div style="text-align:center;padding:20px;color:var(--text3)">${m.label} ${type==='in'?'입고':'출고'} 내역 없음</div>`}`;
-  document.getElementById('ov').classList.add('on');
+  document.getElementById('rub-title').textContent=`⚖️ ${m.label} 고무 사용량 — ${type==='in'?'입고':'출고'} 기준`;
+  document.getElementById('rub-mb').innerHTML=`<div class="info-box">합계 <strong>${rubKg(r.kg)}kg</strong> · ${r.kinds}종 ${r.qty.toLocaleString()}개${r.none.length?` · 고무 무게 없는 ${r.none.length}종은 합계에서 빠짐 (표 맨 아래)`:''}</div>${r.none.length?`<div style="margin-bottom:12px">${rubNoneHtml(r.none)}</div>`:''}
+    ${r.kinds?`<div id="rub-scroll" style="max-height:60vh;overflow:auto"><table class="tbl" style="font-size:12px"><thead><tr><th>금형번호</th><th>품번</th><th>품명</th><th>재질</th><th style="text-align:right">수량</th><th style="text-align:right">개당(kg)</th><th style="text-align:right">합계(kg)</th></tr></thead><tbody>${r.ok.map(x=>tr(x)).join('')}${r.none.map(x=>tr(x,1)).join('')}</tbody></table></div>`:`<div style="text-align:center;padding:20px;color:var(--text3)">${m.label} ${type==='in'?'입고':'출고'} 내역 없음</div>`}`;
+  document.getElementById('rub-ov').classList.add('on');
 }
 // ── 대시보드: 생산 발주 현황 (일·주·월 단위, ◀▶ 기간 이동) ─────────────────
 let dpoMode='week', dpoOff=0, _dpoWait=false;
@@ -14530,7 +14547,7 @@ function restoreBackup(file){
   r.readAsText(file,'utf-8');
 }
 
-function cmo(e){document.getElementById('ov').classList.remove('on');const moEl=document.querySelector('.mo');if(moEl)moEl.style.width='';}
+function cmo(e){document.getElementById('ov').classList.remove('on');const moEl=document.querySelector('.mo');if(moEl)moEl.style.width='';if(rubOpen)setTimeout(rubRefresh,0);}
 
 // ── 로그인 / 로그아웃 ─────────────────────────────────────────────
 function openLogin(){
