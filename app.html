@@ -104,8 +104,6 @@ input,button,select{font-family:inherit}
 .dash [style*="monospace"]{font-family:inherit!important;font-variant-numeric:tabular-nums}
 .d-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .d-top .page-title{font-size:24px;letter-spacing:-.02em}.d-top .page-sub{margin:0}
-.d-acts{display:flex;gap:8px}.d-acts .btn{background:var(--bg2);color:var(--text);border:1px solid var(--border);padding:10px 16px}
-.d-acts .btn:hover{border-color:var(--blue);color:var(--blue)}
 .dash{--in:#0b7f6e;--in-bg:#e3f4f0;--out:#d35a0c;--out-bg:#fdeee3}
 .d-hero{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;margin-bottom:18px}
 .dash .d-flow{margin:0;padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2fr) minmax(190px,1fr);align-items:stretch}
@@ -5196,7 +5194,6 @@ function rDash(){
   return `<div class="dash">
   <div class="d-top">
     <div><div class="page-title">대시보드</div><div class="page-sub">${now.toLocaleDateString('ko',{month:'long',day:'numeric',weekday:'long'})} · <span style="cursor:pointer" onclick="go('inv')">전체 품목 ${N(inv.length)}종</span></div></div>
-    <div class="d-acts"><button class="btn" onclick="go('io')">입출고 등록</button><button class="btn" onclick="go('order')">발주서 작성</button></div>
   </div>
 
   <div class="d-hero">
