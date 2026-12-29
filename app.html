@@ -355,6 +355,14 @@ input,button,select{font-family:inherit}
 .at-dr .x{border:none;background:#f0f3f9;width:36px;height:36px;border-radius:11px;font-size:18px;color:var(--text2);cursor:pointer}
 @media (max-width:900px){.at-dr .at-card{border-radius:0;padding:20px 18px 90px}.at-now{flex-basis:100%}.at-h{padding:16px}}
 
+/* 근태 사람별 통계 카드 */
+.at-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.at-pc{background:var(--bg2);border-radius:15px;padding:14px 16px;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 14px rgba(20,30,60,.04);transition:.15s}.at-pc:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(20,30,60,.11)}
+.at-pc h4{display:flex;align-items:baseline;margin:0 0 10px;font-size:16px;font-weight:600}.at-pc h4 small{margin-left:auto;font-size:12px;font-weight:400;color:var(--text3)}
+.at-pc div{display:flex;flex-wrap:wrap;gap:6px}.at-pc span{display:inline-flex;align-items:baseline;gap:6px;font-size:13px;padding:5px 10px;border-radius:8px;background:hsl(var(--h) 80% 95%);color:hsl(var(--h) 65% 34%)}.at-pc span b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.at-no{margin-top:12px;font-size:13px;color:var(--text3)}
+@media (max-width:900px){.at-ps{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.at-pc{padding:12px}.at-pc span{padding:4px 8px}}
+
 /* 폼 */
 .fg{margin-bottom:14px}
 .fl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;display:block}
@@ -10849,12 +10857,19 @@ function rAttPersonStats(list){
     }
     return o.cnt[c]?o.cnt[c]+'건':0;
   };
-  const cell=v=>v?v:'<span style="color:var(--border2)">-</span>', use=cols.filter(c=>tot.cnt[c]);
-  const row=(o,first,cls)=>`<tr class="${cls}"><td class="l">${first}</td>${use.map(c=>`<td>${cell(val(o,c))}</td>`).join('')}${tot.잔업?`<td>${cell(o.잔업?r1(o.잔업)+'h':0)}</td>`:''}${tot.특근?`<td>${cell(o.특근?r1(o.특근)+'h':0)}</td>`:''}<td>${o.total}건</td></tr>`;
-  const hd=c=>`<th><span class="at-dot" style="background:hsl(${attHue(c)} 68% 55%);margin-left:0"></span>${c}</th>`;
-  return `<div class="ps-lh">사람별 통계<span>${attMonthFilter?Number(attMonthFilter.slice(5))+'월':'전체 기간'} · 승인 대기 포함, 거부 제외</span></div>
-  <div class="ih-c"><table><thead><tr><th class="l" style="width:150px;padding-left:22px">이름</th>${use.map(hd).join('')}${tot.잔업?hd('잔업'):''}${tot.특근?hd('특근'):''}<th>신청</th></tr></thead>
-    <tbody>${names.map(n=>row(by[n],`<b style="padding-left:14px">${poEsc(n)}</b>`,'')).join('')}${row(tot,`<span style="padding-left:14px">합계 ${names.length}명</span>`,'sum')}</tbody></table></div>`;
+  const used=cols.filter(c=>tot.cnt[c]);
+  const base=attAllNames(), ord=base.filter(n=>by[n]).concat(names.filter(n=>!base.includes(n))), none=base.filter(n=>!by[n]);
+  const pill=(k,v)=>`<span style="--h:${attHue(k)}">${k}<b>${v}</b></span>`;
+  return `<div class="ps-lh">사람별 통계<span>${attMonthFilter?Number(attMonthFilter.slice(5))+'월':'전체 기간'} · 누르면 자세한 내역</span></div>
+  <div class="at-ps">${ord.map(n=>{const o=by[n];return `<div class="at-pc" data-n="${poEsc(n)}" onclick="attPerson(this.dataset.n)"><h4>${poEsc(n)}<small>${o.total}건</small></h4><div>${used.filter(c=>o.cnt[c]).map(c=>pill(c,val(o,c))).join('')}${o.잔업?pill('잔업',r1(o.잔업)+'h'):''}${o.특근?pill('특근',r1(o.특근)+'h'):''}</div></div>`;}).join('')}</div>
+  ${none.length?`<div class="at-no">신청 없음: ${none.map(poEsc).join(', ')}</div>`:''}`;
+}
+// 사람 카드를 누르면 보고 있는 기간의 내역
+function attPerson(name){
+  const l=(attendanceReqs||[]).filter(a=>a.name===name&&(!attMonthFilter||(a.date||'').slice(0,7)===attMonthFilter)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts-a.ts));
+  document.getElementById('mo-title').textContent=name+' · '+(attMonthFilter?Number(attMonthFilter.slice(5))+'월':'전체 기간')+' '+l.length+'건';
+  document.getElementById('mb').innerHTML=`<div class="ih at">${l.map(a=>attRow(a,1)).join('')}</div>`;
+  document.getElementById('ov').classList.add('on');
 }
 
 
