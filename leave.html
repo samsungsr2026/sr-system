@@ -113,7 +113,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
     </div>
 
     <div class="fg" id="reason-fg">
-      <label class="label">사유</label>
+      <label class="label" id="reason-label">사유</label>
       <div class="types rs" id="f-reasons"></div>
       <input class="inp" type="text" id="f-reason" lang="ko" placeholder="사유를 직접 입력하세요" style="display:none;margin-top:8px">
     </div>
@@ -145,7 +145,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 <script>
 // 페이지 버전: 수정 배포할 때마다 바꿈. 폰에 예전 페이지가 캐시돼 있으면 서버 최신본과 비교해 자동 새로고침
-const LEAVE_VER = '2026-12-09d';
+const LEAVE_VER = '2026-12-29a';
 (async()=>{
   try{
     const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});
@@ -155,10 +155,10 @@ const LEAVE_VER = '2026-12-09d';
   }catch(e){}
 })();
 const FB = 'https://samsumgsr-b2757-default-rtdb.asia-southeast1.firebasedatabase.app';
-// 신청 구분. 반차·조퇴·외출·지각은 시간 입력, 연차·결근·병가는 기간(여러 날) 입력 가능
-const TYPES = ['연차','반차','조퇴','외출','지각','결근','병가'];
+// 신청 구분. 반차·조퇴·외출·지각은 시간 입력, 연차·결근·병가·특별휴가는 기간(여러 날) 입력 가능
+const TYPES = ['연차','반차','조퇴','외출','지각','결근','병가','특별휴가'];
 const HOUR_TYPES = ['반차','조퇴','외출','지각'];
-const DAY_TYPES = ['연차','결근','병가'];
+const DAY_TYPES = ['연차','결근','병가','특별휴가'];
 const REASONS = ['개인 사정','병원 진료','가족 행사','경조사','관공서 업무','직접 입력'];
 let curReason = '개인 사정';
 const LUNCH_FROM = 12*60+30, LUNCH_TO = 13*60+30;
@@ -225,14 +225,22 @@ function setType(t){
   document.getElementById('time-wrap').style.display=HOUR_TYPES.includes(t)?'block':'none';
   document.getElementById('range-wrap').style.display=DAY_TYPES.includes(t)?'block':'none';
   if(t!=='반차')curHalf='';
+  updReasonUi();
   updRange();updHours();
 }
 function setReason(r){
   curReason=r;
   document.querySelectorAll('#f-reasons .tbtn').forEach(b=>b.classList.toggle('on',b.dataset.reason===r));
-  const inp=document.getElementById('f-reason');
-  inp.style.display=r==='직접 입력'?'block':'none';
-  if(r==='직접 입력')inp.focus();
+  updReasonUi();
+  if(r==='직접 입력')document.getElementById('f-reason').focus();
+}
+// 특별휴가는 사유 버튼 대신 내용을 직접 적음(필수)
+function updReasonUi(){
+  const sp=curType==='특별휴가', inp=document.getElementById('f-reason');
+  document.getElementById('f-reasons').style.display=sp?'none':'';
+  document.getElementById('reason-label').innerHTML=sp?'특별휴가 내용 <span class="req">*</span>':'사유';
+  inp.placeholder=sp?'예: 본인 결혼, 부친상':'사유를 직접 입력하세요';
+  inp.style.display=(sp||curReason==='직접 입력')?'block':'none';
 }
 function setHalf(h){
   curHalf=h;
@@ -360,12 +368,12 @@ async function submitReq(){
   const {timeFrom,timeTo,hours}=getTimes();
   if((timeFrom||timeTo)&&!(timeFrom&&timeTo)){tst('시작·종료 시간을 모두 선택해주세요');return;}
   if(timeFrom&&timeTo&&!(hours>0)){tst('종료 시간이 시작보다 빠릅니다');return;}
-  if(!sigDirty){tst('서명을 해주세요');return;}
   let reason=curReason;
-  if(curReason==='직접 입력'){
+  if(curType==='특별휴가'||curReason==='직접 입력'){
     reason=document.getElementById('f-reason').value.trim();
-    if(!reason){tst('사유를 입력해주세요');return;}
+    if(!reason){tst(curType==='특별휴가'?'특별휴가 내용을 적어주세요':'사유를 입력해주세요');return;}
   }
+  if(!sigDirty){tst('서명을 해주세요');return;}
   if(curType==='반차')reason='['+curHalf+'] '+reason;
 
   _submitting=true;

@@ -226,12 +226,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <div class="grid2">
       <div class="fg">
         <label class="label">구분</label>
-        <select class="inp" id="at-type">
+        <select class="inp" id="at-type" onchange="atReasonUi()">
           <option>연차</option>
           <option>반차</option>
           <option>조퇴</option>
           <option>지각</option>
           <option>외출</option>
+          <option>특별휴가</option>
           <option>기타</option>
         </select>
       </div>
@@ -248,9 +249,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         <select class="inp" id="at-min" style="flex:1"><option value="">--</option></select>
       </div>
     </div>
-    <div class="fg">
+    <div class="fg" id="at-reason-wrap">
       <label class="label">사유</label>
-      <select class="inp" id="at-reason-sel" onchange="document.getElementById('at-reason-custom-wrap').style.display=this.value==='직접입력'?'block':'none'">
+      <select class="inp" id="at-reason-sel" onchange="atReasonUi()">
         <option>개인사유</option>
         <option value="직접입력">직접입력</option>
       </select>
@@ -344,6 +345,13 @@ async function init() {
   renderAtList();
 }
 
+// 특별휴가는 사유 선택 없이 내용을 직접 적음(필수)
+function atReasonUi() {
+  const sp = document.getElementById('at-type').value === '특별휴가';
+  document.getElementById('at-reason-wrap').style.display = sp ? 'none' : 'block';
+  document.getElementById('at-reason-custom').placeholder = sp ? '특별휴가 내용을 적어주세요 (예: 본인 결혼, 부친상)' : '사유를 직접 입력하세요';
+  document.getElementById('at-reason-custom-wrap').style.display = (sp || document.getElementById('at-reason-sel').value === '직접입력') ? 'block' : 'none';
+}
 function switchTab(t) {
   document.getElementById('tabpage-mr').classList.toggle('on', t === 'mr');
   document.getElementById('tabpage-at').classList.toggle('on', t === 'at');
@@ -420,15 +428,16 @@ async function doRegAt() {
   const min = document.getElementById('at-min').value;
   const time = (hour && min) ? (hour + ':' + min) : '';
   const reasonSel = document.getElementById('at-reason-sel').value;
-  const reason = reasonSel === '직접입력' ? document.getElementById('at-reason-custom').value.trim() : reasonSel;
+  const reason = (reasonSel === '직접입력' || type === '특별휴가') ? document.getElementById('at-reason-custom').value.trim() : reasonSel;
   if (!name) { tst('이름을 선택해주세요'); return; }
   if (!date) { tst('날짜를 선택해주세요'); return; }
+  if (type === '특별휴가' && !reason) { tst('특별휴가 내용을 적어주세요'); return; }
   attendanceReqs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2,7), ts: Date.now(), name, type, date, time, reason, status: 'pending' });
   await saveAttendance();
   tst('📨 신청 완료 · 마스터 승인 대기 중');
   document.getElementById('at-reason-sel').value = '개인사유';
   document.getElementById('at-reason-custom').value = '';
-  document.getElementById('at-reason-custom-wrap').style.display = 'none';
+  atReasonUi();
   renderAtList();
 }
 
