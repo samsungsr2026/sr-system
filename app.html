@@ -260,6 +260,29 @@ input,button,select{font-family:inherit}
 @media (max-width:1500px){.po-r .ring{width:124px;height:124px}.po-r .ring div{font-size:30px}.po-r{gap:18px}}
 @media (max-width:1100px){.ih.po .ih-h,.ih.po .ih-h.no3{grid-template-columns:minmax(0,1fr);gap:22px}.po-w{max-height:none}}
 
+/* 생산자별 입고 현황 (2026-12-29) */
+.ih.ps{--c:#3b6df5;--g:#7aa2ff}
+.ps-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ps-nav .ih-m{background:var(--bg2);box-shadow:0 1px 2px rgba(20,30,60,.06)}.ps-nav .ih-m span{padding:11px 6px;font-size:15px;font-weight:500;min-width:104px;text-align:center}
+.ps .ih-sw button{padding:12px 20px}.ps .ih-sw .on{background:#0f1a3c;box-shadow:0 4px 14px rgba(15,26,60,.28)}
+.ps .ih-h{grid-template-columns:auto minmax(0,1fr);gap:56px;padding:32px 36px 24px;margin-bottom:22px;background:radial-gradient(520px 300px at 0 0,rgba(45,212,191,.22),transparent 70%),radial-gradient(620px 340px at 100% 0,rgba(139,92,246,.26),transparent 70%),linear-gradient(120deg,#0a1230,#141d47)}
+.ps .ih-n{font-size:58px;background:linear-gradient(95deg,#5eead4,#7dd3fc 45%,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;margin:4px 0 26px}.ps .ih-n i{color:#a9b6d8;-webkit-text-fill-color:#a9b6d8}
+.ps-s{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:236px;overflow-x:auto}
+.ps-s div{--h:200;flex:1 1 0;min-width:46px;max-width:82px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;color:#c5cfea;font-size:13px}
+.ps-s b{font-size:13px;font-weight:500;color:#fff;margin-bottom:7px;font-variant-numeric:tabular-nums}.ps-s i{display:block;width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(hsl(var(--h) 82% 66%),hsl(var(--h) 75% 48%/.22));transition:.18s;flex:none}
+.ps-s span{margin-top:9px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-s div:hover i{box-shadow:0 0 26px hsl(var(--h) 85% 62%/.65)}.ps-s div:hover span{color:#fff}
+.ps-go .ps-s i{animation:psUp .7s cubic-bezier(.2,.9,.25,1) both;transform-origin:bottom}@keyframes psUp{from{transform:scaleY(0)}}@media (prefers-reduced-motion:reduce){.ps-go .ps-s i{animation:none}}
+.ps-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:30px}
+.ps-p{background:var(--bg2);border-radius:18px;padding:18px 20px 16px;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04);transition:.16s}.ps-p:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,30,60,.12)}
+.ps-p .h{display:flex;align-items:center;gap:12px}.ps-av{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:17px;font-weight:600;background:linear-gradient(135deg,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 28) 70% 44%))}
+.ps-p .h b{display:block;font-size:16px;font-weight:600}.ps-p .h small{font-size:12px;color:var(--text3)}.ps-p .h em{font-style:normal;margin-left:auto;font-size:14px;font-weight:500;color:hsl(var(--h) 60% 38%);font-variant-numeric:tabular-nums}
+.ps-p .n{font-size:28px;font-weight:600;letter-spacing:-.03em;margin:14px 0 10px;font-variant-numeric:tabular-nums}.ps-p .n i{font-style:normal;font-size:13px;font-weight:400;color:var(--text3);margin-left:4px;letter-spacing:0}
+.ps-p .b{height:6px;border-radius:6px;background:#eef1f7;overflow:hidden}.ps-p .b u{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,hsl(var(--h) 70% 50%),hsl(calc(var(--h) + 28) 75% 58%))}
+.ps-p .k{display:flex;align-items:flex-end;gap:2px;height:34px;margin-bottom:10px}.ps-p .k i{flex:1;border-radius:3px;background:hsl(var(--h) 65% 55%/.75);min-height:2px}.ps-p .k i.z{background:#e9edf5}
+.ps-p .t{font-size:12px;color:var(--text3);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-lh{font-size:17px;font-weight:600;margin-bottom:12px}.ps-lh span{font-size:13px;font-weight:400;color:var(--text3);margin-left:10px}
+.ps-w{display:inline-flex;align-items:center;gap:9px}.ps-w .ps-av{width:26px;height:26px;border-radius:9px;font-size:12px}
+@media (max-width:900px){.ps .ih-h{grid-template-columns:minmax(0,1fr);gap:18px;padding:22px 18px 16px}.ps .ih-n{font-size:44px;margin-bottom:16px}.ps-s{height:180px;justify-content:flex-start;gap:7px}.ps-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ps-p{padding:14px}.ps-p .n{font-size:22px}.ps-av{width:34px;height:34px;border-radius:11px}.ps-p .h{gap:9px}.ps-p .h em{display:none}.ps .ih-sw button{padding:12px 8px;justify-content:center}}
+
 /* 폼 */
 .fg{margin-bottom:14px}
 .fl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;display:block}
@@ -3957,7 +3980,7 @@ function go(t){
   // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
   if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
   rubClose();
-  inHistShow=20;
+  inHistShow=20;pstatShow=40;pstatGo=true;
   lastCo='';ioW={}; // 입출고 등록 담당자·출고처는 들어올 때마다 비움
   if(t==='porder')poReset(); // 생산 발주는 들어올 때마다 빈 화면으로 시작
   tab=t;
@@ -9424,8 +9447,9 @@ function addNewProduct(){
 
 let pstatRange='day'; // day | week | month
 let pstatMonthRef=Date.now(); // 월별 조회 시 기준 시점(월 이동용)
-function pstatSetRange(r){ pstatRange=r; if(r==='month')pstatMonthRef=Date.now(); render(); }
-function pstatMonthNav(dir){ const d=new Date(pstatMonthRef); d.setMonth(d.getMonth()+dir,1); pstatMonthRef=d.getTime(); render(); }
+let pstatShow=40, pstatGo=true; // 상세 내역 표시 줄 수 / 막대 올라오는 효과(화면에 들어오거나 기간을 바꿀 때만)
+function pstatSetRange(r){ pstatShow=40; pstatGo=true; pstatRange=r; if(r==='month')pstatMonthRef=Date.now(); render(); }
+function pstatMonthNav(dir){ pstatShow=40; pstatGo=true; const d=new Date(pstatMonthRef); d.setMonth(d.getMonth()+dir,1); pstatMonthRef=d.getTime(); render(); }
 
 // ── 통계 / 리포트 ─────────────────────────────────────────────
 let statsRange = '6'; // 최근 N개월
@@ -10125,13 +10149,12 @@ function rPstat(){
     rangeLabel=mstart.toLocaleDateString('ko',{year:'numeric',month:'long'})+(isCurMonth?' (이번 달)':'');
   }
   // 기간 내 입고 거래만 필터 (생산자 목록(WK)에 있는 사람의 기록만 집계, 관리자 제외)
-  const adminNames=getAdminNames(); // 관리자 이름 목록
   // 모든 입고 트랜잭션 (관리자 필터 없이)
+  const byId={};inv.forEach(i=>{byId[i.id]=i;});
   const inTxs=txs.filter(t=>t.type==='in'&&t.ts>=startTs&&t.ts<endTs);
   // 품목의 producer 기준으로 집계 (tx.w가 아닌 inv의 producer 사용)
   const byWorker={};
   inTxs.forEach(t=>{
-    const it=inv.find(i=>i.id===t.iid);
     const w=txProdName(t)||'-'; // 마지막 생산 발주 작업자(없으면 품목 생산자), 둘 다 없으면 "-" (2026-12)
     if(!byWorker[w])byWorker[w]={count:0,qty:0,txs:[]};
     byWorker[w].count++;
@@ -10143,89 +10166,45 @@ function rPstat(){
   const totalCount=inTxs.length;
   const maxQty=workers.length?Math.max(...workers.map(w=>w[1].qty)):0;
 
-  return `
-  <div class="page-title">생산자별 입고 현황</div>
-  <div class="page-sub">생산자(담당자)별 입고 실적을 일·주·월 단위로 확인합니다</div>
+  const N=n=>(Number(n)||0).toLocaleString(), nm=w=>w==='-'?'미지정':w, hue=i=>Math.round(168+(workers.length>1?i/(workers.length-1):0)*110);
+  const hueOf={};workers.forEach(([w],i)=>{hueOf[w]=hue(i);});
+  const pct=q=>{const v=totalQty?q/totalQty*100:0;return v>0&&v<1?'1% 미만':Math.round(v)+'%';};
+  // 날짜별 작은 막대 (주별·월별)
+  const dayN=Math.round((endTs-startTs)/864e5), di=ts=>Math.floor((ts-startTs)/864e5);
+  const spark=d=>{const a=Array(dayN).fill(0);d.txs.forEach(t=>{a[Math.min(dayN-1,Math.max(0,di(t.ts)))]+=Number(t.qty)||0;});const m=Math.max(1,...a);
+    return `<div class="k">${a.map((v,i)=>{const x=new Date(startTs);x.setDate(x.getDate()+i);return `<i class="${v?'':'z'}" style="height:${v?Math.max(10,Math.round(v/m*100)):6}%" title="${x.getMonth()+1}/${x.getDate()} · ${N(v)}EA"></i>`;}).join('')}</div>`;};
+  const items=d=>{const m={};d.txs.forEach(t=>{m[t.iid]=(m[t.iid]||0)+(Number(t.qty)||0);});const l=Object.entries(m).sort((a,b)=>b[1]-a[1]),t=byId[l[0][0]];
+    return poEsc((t&&t.name||l[0][0])+' ('+l[0][0]+')')+(l.length>1?` 외 ${l.length-1}종`:'');};
+  const av=w=>`<i class="ps-av" style="--h:${hueOf[w]};font-style:normal">${poEsc(nm(w).slice(0,1))}</i>`;
+  const go_=pstatGo?' ps-go':'';if(workers.length)pstatGo=false;
+  const top=workers.slice(0,14), sw=(k,l)=>`<button class="${pstatRange===k?'on':''}" onclick="pstatSetRange('${k}')">${l}</button>`;
+  const rows=inTxs.slice().sort((a,b)=>b.ts-a.ts);
 
-  <div class="ftabs" style="margin-bottom:18px;flex-wrap:wrap;align-items:center">
-    <div class="ftab${pstatRange==='day'?' on':''}" onclick="pstatSetRange('day')">📅 일별 (오늘)</div>
-    <div class="ftab${pstatRange==='week'?' on':''}" onclick="pstatSetRange('week')">🗓️ 주별 (최근 7일)</div>
-    <div class="ftab${pstatRange==='month'?' on':''}" onclick="pstatSetRange('month')">📆 월별</div>
-    ${pstatRange==='month'?`
-    <div style="display:flex;align-items:center;gap:6px;margin-left:10px">
-      <button onclick="pstatMonthNav(-1)" class="btn bbl" style="padding:5px 12px;font-size:13px">◀</button>
-      <span style="font-weight:700;min-width:96px;text-align:center;font-family:monospace">${new Date(pstatMonthRef).toLocaleDateString('ko',{year:'numeric',month:'long'})}</span>
-      <button onclick="pstatMonthNav(1)" class="btn bbl" style="padding:5px 12px;font-size:13px">▶</button>
-      ${!isCurMonth?`<button onclick="pstatMonthRef=Date.now();render()" class="btn bbg" style="padding:5px 12px;font-size:12px">이번 달</button>`:''}
-    </div>`:''}
+  return `<div class="ih ps${go_}">
+  <div class="ih-top"><div><div class="page-title">생산자별 입고 현황</div><div class="page-sub">누가 얼마나 입고했는지 한눈에 봅니다</div></div>
+    <div class="ps-nav">
+      ${pstatRange==='month'?`${!isCurMonth?`<button class="ih-x" onclick="pstatMonthRef=Date.now();pstatGo=true;render()">이번 달로</button>`:''}<div class="ih-m"><button title="이전 달" onclick="pstatMonthNav(-1)">‹</button><span>${new Date(pstatMonthRef).toLocaleDateString('ko',{year:'numeric',month:'long'})}</span><button title="다음 달" onclick="pstatMonthNav(1)">›</button></div>`:''}
+      <div class="ih-sw">${sw('day','오늘')}${sw('week','최근 7일')}${sw('month','월별')}</div>
+    </div></div>
+  ${!workers.length?`<div class="ih-h" style="display:block;text-align:center;padding:80px 20px;font-size:16px;color:#a9b6d8">${rangeLabel} 입고 내역이 없습니다</div>`:`
+  <div class="ih-h">
+    <div><small>${rangeLabel} 입고</small><div class="ih-n">${N(totalQty)}<i>EA</i></div>
+      <div class="ih-k"><small>생산자<b style="color:#fff">${new Set(workers.filter(w=>w[0]!=='-').flatMap(w=>w[0].split(',').map(x=>x.trim()).filter(Boolean))).size}명</b></small><small>입고 건수<b style="color:#fff">${N(totalCount)}</b></small><small>품목<b style="color:#fff">${N(new Set(inTxs.map(t=>t.iid)).size)}종</b></small></div></div>
+    <div class="ps-s">${top.map(([w,d])=>`<div style="--h:${hueOf[w]}" data-w="${poEsc(w)}" onclick="pstatDetail(this.dataset.w)" title="${poEsc(nm(w))} · ${N(d.qty)}EA · ${d.count}건"><b>${N(d.qty)}</b><i style="height:calc(4px + (100% - 58px) * ${maxQty>0?Math.max(0,d.qty/maxQty).toFixed(3):0})"></i><span>${poEsc(nm(w))}</span></div>`).join('')}</div>
   </div>
-
-  <div class="stat-row" style="grid-template-columns:repeat(3,1fr)">
-    <div class="stat-card" style="border-color:rgba(26,107,255,.3)">
-      <div class="stat-icon" style="background:var(--blue-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg></div>
-      <div class="stat-val" style="color:var(--blue)">${workers.length}</div><div class="stat-label">${rangeLabel} 생산자 수</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(13,158,114,.3)">
-      <div class="stat-icon" style="background:var(--green-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-      <div class="stat-val" style="color:var(--green)">${totalQty.toLocaleString()}</div><div class="stat-label">총 입고 수량</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(109,79,207,.3)">
-      <div class="stat-icon" style="background:var(--purple-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-      <div class="stat-val" style="color:var(--purple)">${totalCount}</div><div class="stat-label">입고 건수</div>
-    </div>
-  </div>
-
-  ${!workers.length?`<div class="card"><div style="text-align:center;padding:50px;color:var(--text3)"><div style="font-size:40px;margin-bottom:14px">📭</div><div style="font-size:15px;font-weight:600;color:var(--text)">${rangeLabel} 입고 내역이 없습니다</div></div></div>`:`
-
-  <div class="grid2">
-    <div>
-      <div class="card">
-        <div class="card-title">생산자별 입고 수량</div>
-        ${workers.map(([w,d])=>`
-          <div style="margin-bottom:14px">
-            <div style="display:flex;justify-content:space-between;margin-bottom:5px">
-              <span style="font-size:14px;font-weight:600;color:var(--text)">${w}</span>
-              <span style="font-size:14px;font-weight:700;font-family:monospace;color:var(--blue)">${d.qty.toLocaleString()} <span style="font-size:11px;color:var(--text3)">(${d.count}건)</span></span>
-            </div>
-            <div class="pb" style="height:10px"><div class="pf" style="height:10px;width:${maxQty?Math.round(d.qty/maxQty*100):0}%;background:var(--blue)"></div></div>
-          </div>`).join('')}
-      </div>
-    </div>
-    <div>
-      <div class="card" style="padding:0;overflow:hidden">
-        <div class="card-title" style="padding:18px 20px 0">생산자별 요약</div>
-        <table class="tbl">
-          <thead><tr><th>생산자</th><th>입고 건수</th><th>입고 수량</th><th>비중</th></tr></thead>
-          <tbody>
-            ${workers.map(([w,d])=>`<tr onclick="pstatDetail('${w.replace(/'/g,"\\'")}')">
-              <td><strong>${w}</strong></td>
-              <td style="font-family:monospace;color:var(--text2)">${d.count}건</td>
-              <td style="font-family:monospace;font-weight:700;color:var(--green)">+${d.qty.toLocaleString()}</td>
-              <td style="font-family:monospace;color:var(--text3)">${totalQty?Math.round(d.qty/totalQty*100):0}%</td>
-            </tr>`).join('')}
-            <tr style="background:var(--bg3)"><td><strong>합계</strong></td><td style="font-family:monospace;font-weight:700">${totalCount}건</td><td style="font-family:monospace;font-weight:700;color:var(--green)">+${totalQty.toLocaleString()}</td><td style="font-family:monospace">100%</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" style="padding:0;overflow:hidden">
-    <div class="card-title" style="padding:18px 20px 0">입고 상세 내역 (${rangeLabel})</div>
-    <table class="tbl">
-      <thead><tr><th>생산자</th><th>품명</th><th>금형번호</th><th>수량</th><th>일시</th><th>메모</th></tr></thead>
-      <tbody>
-        ${inTxs.slice().sort((a,b)=>b.ts-a.ts).map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')">
-          <td><strong>${txProdName(t)||'(미지정)'}</strong></td>
-          <td>${it?it.name:t.iid}</td>
-          <td style="font-family:monospace;color:var(--blue);font-size:12px">${t.iid}</td>
-          <td style="font-family:monospace;font-weight:700;color:var(--green)">+${t.qty}${it?it.unit:''}</td>
-          <td style="color:var(--text3);white-space:nowrap">${new Date(t.ts).toLocaleDateString('ko',{month:'short',day:'numeric'})} ${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
-          <td style="color:var(--text3)">${t.memo||'-'}</td>
-        </tr>`;}).join('')}
-      </tbody>
-    </table>
-  </div>`}`;
+  <div class="ps-g">${workers.map(([w,d])=>`<div class="ps-p" style="--h:${hueOf[w]}" data-w="${poEsc(w)}" onclick="pstatDetail(this.dataset.w)">
+      <div class="h">${av(w)}<div><b>${poEsc(nm(w))}</b><small>${N(d.count)}건</small></div><em>${pct(d.qty)}</em></div>
+      <div class="n">${N(d.qty)}<i>EA</i></div>
+      ${pstatRange==='day'?'':spark(d)}
+      <div class="b"><u style="width:${maxQty>0?Math.max(1,Math.round(d.qty/maxQty*100)):0}%"></u></div>
+      <div class="t">${items(d)}</div></div>`).join('')}</div>
+  <div class="ps-lh">입고 상세<span>${rangeLabel} · ${N(totalCount)}건</span></div>
+  <div class="ih-c" style="margin-bottom:20px"><table><thead><tr><th style="width:120px">일시</th><th class="l" style="width:17%">생산자</th><th class="l" style="width:25%">품명 · 부품번호</th><th>금형번호</th><th>수량</th><th class="l" style="width:22%">메모</th></tr></thead><tbody>
+    ${rows.slice(0,pstatShow).map(t=>{const it=byId[t.iid],w=txProdName(t)||'-',h=new Date(t.ts);return `<tr onclick="opD('${t.iid}')"><td class="t">${h.getMonth()+1}/${h.getDate()} ${String(h.getHours()).padStart(2,'0')}:${String(h.getMinutes()).padStart(2,'0')}</td>
+      <td class="l"><span class="ps-w">${av(w)}${poEsc(nm(w))}</span></td><td class="l"><b>${it&&it.name?it.name:t.iid}</b><small>${it&&it.classNo?it.classNo:'-'}</small></td><td>${t.iid}</td>
+      <td class="q">+${N(t.qty)}<i>${it&&it.unit||'EA'}</i></td><td class="l m" title="${poEsc(t.memo||'')}">${t.memo?poEsc(t.memo):'<span style="color:var(--border2)">-</span>'}</td></tr>`;}).join('')}
+  </tbody></table></div>
+  ${rows.length>pstatShow?`<button class="ih-more" onclick="pstatShow+=100;render()">더 보기 (${N(rows.length-pstatShow)}건 남음)</button>`:''}`}</div>`;
 }
 
 // ── 금형 생산현황 (PDA에서 작업자가 등록한 생산 이력을 일/주/월별로 조회, 금형번호로 검색) ──────
@@ -11504,7 +11483,7 @@ function pstatDetail(w){
     return prod===w;
   }).sort((a,b)=>b.ts-a.ts);
   const totQty=list.reduce((s,t)=>s+t.qty,0);
-  document.getElementById('mo-title').textContent='👷 '+w+' 입고 내역';
+  document.getElementById('mo-title').textContent=(w==='-'?'미지정':w)+' 입고 내역';
   document.getElementById('mb').innerHTML=`
     <div style="display:flex;gap:10px;margin-bottom:14px">
       <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px;text-align:center"><div style="font-size:11px;color:var(--text3);margin-bottom:4px">입고 건수</div><div style="font-size:20px;font-weight:700;font-family:monospace">${list.length}건</div></div>
