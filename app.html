@@ -6370,8 +6370,35 @@ function inHistSearch(v){
   const box=document.getElementById('inhist-body');
   if(box)box.innerHTML=rInHistBody();
 }
+// 월별 조회: 월을 고르면 시작일~종료일을 그 달 1일~말일로 채움 (날짜를 직접 바꾸면 월 선택은 자동으로 풀림)
+function inHistMonth(){ // 지금 시작일~종료일이 정확히 한 달이면 'YYYY-MM'
+  const m=(inHistFrom||'').slice(0,7);
+  return m&&inHistFrom===m+'-01'&&inHistTo===inHistMonthEnd(m)?m:'';
+}
+function inHistMonthEnd(m){const [y,mo]=m.split('-').map(Number);return m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0');}
+function inHistMonthOpts(){
+  const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'), cur=inHistMonth();
+  const set=new Set([ym(new Date())]);
+  (txs||[]).forEach(t=>{if(t&&t.type===histType&&t.ts>0)set.add(ym(new Date(t.ts)));});
+  if(cur)set.add(cur);
+  return `<option value="">-- 월 선택 --</option>`+[...set].sort().reverse().map(m=>`<option value="${m}"${m===cur?' selected':''}>${+m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('');
+}
+function inHistSetMonth(m){
+  inHistFrom=m?m+'-01':'';inHistTo=m?inHistMonthEnd(m):'';
+  const f=document.getElementById('inhist-from'),t=document.getElementById('inhist-to');
+  if(f)f.value=inHistFrom;if(t)t.value=inHistTo;
+  inHistSyncMonth();
+  const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
+}
+function inHistSyncMonth(){const e=document.getElementById('inhist-month');if(e)e.innerHTML=inHistMonthOpts();}
+function inHistShiftMonth(d){ // 월을 고르지 않은 상태에서 누르면 이번 달부터
+  const n=new Date(), c=inHistMonth();
+  const x=c?new Date(+c.slice(0,4),+c.slice(5)-1+d,1):new Date(n.getFullYear(),n.getMonth(),1);
+  inHistSetMonth(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'));
+}
 function inHistSetDate(which,v){
   if(which==='from')inHistFrom=v;else inHistTo=v;
+  inHistSyncMonth();
   const box=document.getElementById('inhist-body');
   if(box)box.innerHTML=rInHistBody();
 }
@@ -6407,12 +6434,20 @@ function rInHist(){
         <input type="text" class="fi" placeholder="검색어 입력..." value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
       </div>
       <div class="fg" style="margin-bottom:0">
+        <label class="fl">월별 조회</label>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button class="btn" style="width:auto;padding:12px 10px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistShiftMonth(-1)">◀</button>
+          <select class="fi" id="inhist-month" style="width:auto;min-width:130px" onchange="inHistSetMonth(this.value)">${inHistMonthOpts()}</select>
+          <button class="btn" style="width:auto;padding:12px 10px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistShiftMonth(1)">▶</button>
+        </div>
+      </div>
+      <div class="fg" style="margin-bottom:0">
         <label class="fl">시작일</label>
-        <input type="date" class="fi" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)">
+        <input type="date" class="fi" id="inhist-from" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)">
       </div>
       <div class="fg" style="margin-bottom:0">
         <label class="fl">종료일</label>
-        <input type="date" class="fi" value="${inHistTo}" onchange="inHistSetDate('to',this.value)">
+        <input type="date" class="fi" id="inhist-to" value="${inHistTo}" onchange="inHistSetDate('to',this.value)">
       </div>
       <button class="btn" style="width:auto;padding:12px 18px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistClear()">초기화</button>
     </div>
