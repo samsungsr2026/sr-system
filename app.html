@@ -3901,6 +3901,7 @@ function go(t){
   // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
   if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
   rubClose();
+  lastCo='';ioW={}; // 입출고 등록 담당자·출고처는 들어올 때마다 비움
   if(t==='porder')poReset(); // 생산 발주는 들어올 때마다 빈 화면으로 시작
   tab=t;
   const stb=document.getElementById('scroll-top-btn');
@@ -5449,17 +5450,28 @@ function coList(){
   });
   return out.slice(0,CO_DEFAULT.length).concat(out.slice(CO_DEFAULT.length).sort((x,y)=>x.localeCompare(y,'ko')));
 }
-let lastCo=''; // 연속 등록 편의: 직전에 입력한 회사
+let lastCo='', ioW={}; // 고른 출고처·담당자: 화면에 있는 동안만 기억하고, 다른 메뉴로 나가면 go()에서 비운다
+// 입출고 등록 담당자: 비워 두고 시작하며 반드시 골라야 등록된다 (2026-12-29)
+function ioWSel(id,st){
+  return `<select class="fi" id="${id}"${st?` style="${st}"`:''} onchange="ioW['${id}']=this.value;this.style.borderColor=''"><option value="">-- 선택하세요 --</option>${getAdminNames().map(n=>`<option${ioW[id]===n?' selected':''}>${n}</option>`).join('')}</select>`;
+}
+// 필수 항목이 비어 있으면 안내하고 그 칸으로 이동
+function ioNeed(id,msg){
+  let e=document.getElementById(id);
+  if(e&&e.value==='__etc__')e=document.getElementById(id+'-etc')||e;
+  if(e){e.style.borderColor='var(--red)';e.focus();}
+  tst(msg);
+}
 function coInputHtml(id,label){
   // 회사: 볼보 벌크 / VOLVO CKD / 기타 업체 선택(발주서에 등록된 공급업체 중 선택)
   const isDef=CO_DEFAULT.includes(lastCo), isEtc=!!lastCo&&!isDef;
   return `<div class="fg"><label class="fl">${label||'회사 (출고처)'}</label>
     <select class="fi" id="${id}" onchange="coSelChange('${id}')">
-      <option value="">-- 선택 안함 --</option>
+      <option value="">-- 선택하세요 --</option>
       ${CO_DEFAULT.map(c=>`<option value="${poEsc(c)}"${c===lastCo?' selected':''}>${poEsc(c)}</option>`).join('')}
       <option value="__etc__"${isEtc?' selected':''}>기타 업체 선택</option>
     </select>
-    <select class="fi" id="${id}-etc" style="display:${isEtc?'block':'none'};margin-top:6px">
+    <select class="fi" id="${id}-etc" onchange="lastCo=this.value;this.style.borderColor=''" style="display:${isEtc?'block':'none'};margin-top:6px">
       <option value="">-- 발주서 공급업체 선택 --</option>
       ${(SUPPLIERS||[]).map(v=>`<option value="${poEsc(v)}"${v===lastCo?' selected':''}>${poEsc(v)}</option>`).join('')}
     </select></div>`;
@@ -5468,6 +5480,7 @@ function coSelChange(id){
   const s=document.getElementById(id),n=document.getElementById(id+'-etc');if(!s||!n)return;
   n.style.display=s.value==='__etc__'?'block':'none';
   if(s.value!=='__etc__')n.value='';
+  s.style.borderColor='';lastCo=coRead(id);
 }
 function coRead(id){
   const s=document.getElementById(id);if(!s)return '';
@@ -5477,7 +5490,6 @@ function coRead(id){
 function coIncomplete(id){const s=document.getElementById(id);return !!s&&s.value==='__etc__'&&!coRead(id);}
 
 function rManIO(){
-  const wo=adminOptions();
   const box=(t,ko,p)=>`<div class="card">
       <div class="io-h ${t}">${ioArrow(t)}${ko} 등록<small>${t==='in'?'재고가 늘어납니다':'재고가 줄어듭니다'}</small></div>
       <div class="io-b">
@@ -5492,7 +5504,7 @@ function rManIO(){
         <div class="fg"><label class="fl">${ko} 수량</label><input type="number" class="fi io-qty" id="${p}q" placeholder="수량 입력" min="1" onfocus="this.select()"></div>
         ${t==='out'?coInputHtml('oco','출고처'):''}
         <div class="io-2">
-          <div class="fg"><label class="fl">담당자</label><select class="fi" id="${p}w">${wo}</select></div>
+          <div class="fg"><label class="fl">담당자</label>${ioWSel(p+'w')}</div>
           <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="${p}m" placeholder="${t==='in'?'입고 사유, 거래처 등':'출고 사유, 라인 번호 등'}"></div>
         </div>
         <button class="btn io-go ${t}" onclick="doIO2('${t}')">${ko} 등록</button>
@@ -5557,7 +5569,8 @@ function doIO2(type){
   if(!qty||qty<1){tst('수량을 입력해주세요');return;}
   const idx=inv.findIndex(i=>i.id===iid);
   if(idx<0){tst('품목을 찾을 수 없습니다');return;}
-  if(type==='out'&&coIncomplete('oco')){tst('기타 업체를 선택해주세요 (발주서 공급업체)');return;}
+  if(!document.getElementById(type==='in'?'iw':'ow').value){ioNeed(type==='in'?'iw':'ow','담당자를 선택해주세요');return;}
+  if(type==='out'&&!coRead('oco')){ioNeed('oco','출고처를 선택해주세요');return;}
   // 출고 시 재고 부족 경고만 표시 (음수 허용)
   if(type==='out'&&inv[idx].qty<qty){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
@@ -5586,7 +5599,6 @@ function doIO2(type){
 }
 
 function rScanIO(){
-  const wo=adminOptions(); // 담당자 = 관리자 계정만
   const ko=scanType==='in'?'입고':'출고';
   return `<div class="card" style="max-width:680px">
     <div class="io-b">
@@ -5607,7 +5619,7 @@ function rScanIO(){
       <div class="fg"><label class="fl">${ko} 수량</label><input type="number" class="fi io-qty" id="sc-qty" placeholder="수량" min="1" value="1"></div>
       ${scanType==='out'?coInputHtml('sc-co','출고처'):''}
       <div class="io-2">
-        <div class="fg"><label class="fl">담당자</label><select class="fi" id="sc-w">${wo}</select></div>
+        <div class="fg"><label class="fl">담당자</label>${ioWSel('sc-w')}</div>
         <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="sc-memo" placeholder="메모"></div>
       </div>
       <button class="btn io-go ${scanType}" onclick="doScanIO()">${ko} 등록</button>
@@ -5656,7 +5668,8 @@ function doScanIO(){
   if(!qty||qty<1){tst('수량을 입력해주세요');return;}
   const idx=inv.findIndex(i=>i.id===scanId);
   if(idx<0){tst('품목을 찾을 수 없습니다');return;}
-  if(scanType==='out'&&coIncomplete('sc-co')){tst('기타 업체를 선택해주세요 (발주서 공급업체)');return;}
+  if(!document.getElementById('sc-w')?.value){ioNeed('sc-w','담당자를 선택해주세요');return;}
+  if(scanType==='out'&&!coRead('sc-co')){ioNeed('sc-co','출고처를 선택해주세요');return;}
   // 출고 시 재고 부족 경고만 표시 (음수 허용)
   if(scanType==='out'&&inv[idx].qty<qty){
     if(!confirm(`⚠️ 현재 재고(${inv[idx].qty}${inv[idx].unit})보다 출고 수량이 많습니다.\n재고가 마이너스(${inv[idx].qty-qty}${inv[idx].unit})가 됩니다.\n계속하시겠습니까?`))return;
@@ -5682,7 +5695,6 @@ function doScanIO(){
 }
 
 function rExIO(){
-  const wo=adminOptions(); // 담당자 = 관리자 계정만
   return `
   <div class="grid2">
     <!-- 좌측: 업로드 영역 -->
@@ -5722,9 +5734,9 @@ function rExIO(){
         <span>등록 대기 목록</span>
         <div style="display:flex;align-items:center;gap:6px">
           <span style="font-size:11px;color:var(--text3)">담당자</span>
-          <select class="fi" id="io-dw" style="width:110px;padding:6px 10px;font-size:12px">${wo}</select>
+          ${ioWSel('io-dw','width:130px;padding:6px 10px;font-size:12px')}
           <span style="font-size:11px;color:var(--text3);margin-left:6px">회사(출고)</span>
-          <input type="text" class="fi" id="io-co" list="co-list" placeholder="회사" autocomplete="off" value="${ioMode==='ckd'?'VOLVO CKD':'볼보 벌크'}" data-auto="1" oninput="this.dataset.auto=''" style="width:120px;padding:6px 10px;font-size:12px">
+          <input type="text" class="fi" id="io-co" list="co-list" placeholder="회사" autocomplete="off" value="${ioMode==='ckd'?'VOLVO CKD':'볼보 벌크'}" data-auto="1" oninput="this.dataset.auto='';this.style.borderColor=''" style="width:120px;padding:6px 10px;font-size:12px">
           <datalist id="co-list">${coList().map(c=>`<option value="${poEsc(c)}">`).join('')}</datalist>
         </div>
       </div>
@@ -6201,7 +6213,8 @@ function apIO(){
   let dw=document.getElementById('io-dw')?.value;
   if(!dw||dw==='(관리자 없음)')dw=curUser?curUser.name:'';
   const ioCo=coNorm(document.getElementById('io-co')?.value); // 출고 행에만 적용
-  if(ioCo)lastCo=ioCo;
+  if(!document.getElementById('io-dw')?.value&&pendIO.some(r=>!r.w)){ioNeed('io-dw','담당자를 선택해주세요');return;}
+  if(!ioCo&&pendIO.some(r=>r.type!=='in')){ioNeed('io-co','출고처를 선택해주세요');return;}
   let okIn=0,okOut=0,fail=0,totalInQty=0,totalOutQty=0;
   const inKindSet=new Set(), outKindSet=new Set(); // 종(품목 수) 계산용 - 같은 품목이 여러 행이어도 1종으로 집계
   pendIO.forEach((r,i)=>{
