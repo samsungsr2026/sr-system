@@ -14512,14 +14512,30 @@ function dlBackupAll(){
   tst('💾 전체 백업 완료 ('+sizeKB+' KB · 재고 '+inv.length+'종 · 입출고 '+txs.length+'건 · 발주서 '+orders.length+'건)',3500);
 }
 
-// 백업 복원 시 로컬 attaches 전체를 서버 개별 경로로 강제 재전송 (fetch 실패로 오인해 지우는 문제 없이,
-// 복원은 사용자가 명시적으로 요청한 전체 덮어쓰기이므로 무조건 전송)
-async function svAttachesForce(){
-  const flat=attachesFlatten(attaches);
-  const results=await Promise.all(flat.map(f=>cfAddFileItem('attaches', f)));
-  const fail=results.filter(r=>!(r&&r.ok)).length;
-  if(attachesDeleted&&attachesDeleted.length)await cfSetFileDeletedList('attaches', attachesDeleted).catch(()=>{});
-  return fail===0;
+// 백업 복원 시 파일류(사진·도면·첨부·성적서·설비대장) 처리 — 2026-12-29 수정
+// 백업 파일에는 파일 이름만 있고 내용(data)이 없는 경우가 많다. 예전에는 그대로 서버에 보내 진짜 파일을 덮어써 지웠다.
+// → 내용이 실제로 들어 있는 것만 서버로 보내고, 내용이 없는 것은 지금 서버·화면의 파일을 그대로 둔다. 삭제 목록도 건드리지 않음.
+function restoreFiles(d){
+  const has=f=>typeof f==='string'?f.length>100:!!(f&&typeof f.data==='string'&&f.data.length>100);
+  let sent=0, skip=0; const jobs=[];
+  Object.keys(d.images||{}).forEach(id=>{ if(has(d.images[id])){imgs[id]=d.images[id];imgsDirty.add(id);sent++;}else skip++; });
+  Object.keys(d.drawings||{}).forEach(id=>{ if(has(d.drawings[id])){draws[id]=d.drawings[id];drawsDirty.add(id);sent++;}else skip++; });
+  attachesFlatten(d.attaches||{}).forEach(f=>{
+    if(!has(f)){skip++;return;}
+    const rest=Object.assign({},f);delete rest.itemId;
+    attaches[f.itemId]=(attaches[f.itemId]||[]).filter(x=>x.id!==f.id).concat([rest]);
+    jobs.push(cfAddFileItem('attaches',f));sent++;
+  });
+  [['gaugeCerts',gaugeCerts],['facilityLedger',facilityLedger]].forEach(([k,cur])=>{
+    (((d[k]||{})['_repo'])||[]).forEach(f=>{
+      if(!has(f)){skip++;return;}
+      cur['_repo']=(cur['_repo']||[]).filter(x=>x.id!==f.id).concat([f]);
+      jobs.push(cfAddFileItem(k,f));sent++;
+    });
+  });
+  if(sent)svImgs();
+  Promise.all(jobs).then(rs=>{const n=rs.filter(r=>!(r&&r.ok)).length;if(n)tst('⚠️ 파일 '+n+'건은 서버에 저장하지 못했습니다',5000);});
+  return {sent,skip};
 }
 function restoreBackup(file){
   if(!file)return;
@@ -14527,7 +14543,7 @@ function restoreBackup(file){
     document.getElementById('backup-restore').value='';
     return;
   }
-  if(!confirm('⚠️ 백업 파일로 복원하면 현재의 모든 데이터가 덮어써집니다.\n\n계속하시겠습니까?')){
+  if(!confirm('⚠️ 백업 파일로 복원하면 현재의 모든 데이터(재고·입출고·발주서 등)가 백업 시점으로 되돌아갑니다.\n도면·사진·첨부파일은 백업에 내용이 들어 있는 것만 복원하고, 나머지는 지금 파일을 그대로 둡니다.\n\n계속하시겠습니까?')){
     document.getElementById('backup-restore').value='';
     return;
   }
@@ -14535,7 +14551,7 @@ function restoreBackup(file){
   r.onload=function(e){
     try{
       const b=JSON.parse(e.target.result);
-      if(!b.data||!b.data.inv){
+      if(!b.data||!Array.isArray(b.data.inv)||!b.data.inv.length){
         tst('❌ 유효한 백업 파일이 아닙니다',3000);
         return;
       }
@@ -14543,24 +14559,20 @@ function restoreBackup(file){
       if(b.data.inv)inv=b.data.inv;
       if(b.data.txs){txs=b.data.txs; _txLoaded=true; _txForceFull=true;} // 백업 복원은 의도적 덮어쓰기이므로 거래내역도 서버에 전송
       if(b.data.orders)orders=b.data.orders;
-      if(b.data.accounts)accounts=b.data.accounts;
+      if(Array.isArray(b.data.accounts)&&b.data.accounts.length)accounts=b.data.accounts;
       if(b.data.workers)WK=b.data.workers;
       if(b.data.suppliers)SUPPLIERS=b.data.suppliers;
-      if(b.data.images)imgs=b.data.images;
-      if(b.data.drawings){draws=b.data.drawings;Object.keys(draws).forEach(id=>drawsDirty.add(id));}
       if(b.data.gauges)gauges=b.data.gauges;
-      if(b.data.gaugeCerts)gaugeCerts=b.data.gaugeCerts;
-      if(b.data.attaches)attaches=b.data.attaches;
-      if(b.data.facilityLedger)facilityLedger=b.data.facilityLedger;
       if(b.data.changeLogs)changeLogs=b.data.changeLogs;
       if(b.data.notices)notices=b.data.notices;
       if(b.data.dailyReports)dailyReports=b.data.dailyReports;
       if(b.data.moldReports)moldReports=b.data.moldReports;
       if(b.data.attendanceReqs)attendanceReqs=b.data.attendanceReqs;
       if(b.data.fieldWorkers)fieldWorkers=b.data.fieldWorkers;
-      sv();saveAccounts();saveWK();saveSUP();svImgs();saveCL();saveNotices();saveDR();saveMoldReports();saveAttendance();saveFieldWorkers();saveGauges(true);svGaugeCerts(true);svFacilityLedger(true);svAttachesForce();
+      sv();saveAccounts();saveWK();saveSUP();saveCL();saveNotices();saveDR();saveMoldReports();saveAttendance();saveFieldWorkers();saveGauges(true);
+      const fr=restoreFiles(b.data);
       const info=b.counts?` (재고 ${b.counts.inv}종 · 입출고 ${b.counts.txs}건 · 발주서 ${b.counts.orders}건)`:'';
-      tst('✅ 복원 완료'+info,3500);
+      tst('✅ 복원 완료'+info+(fr.sent?` · 파일 ${fr.sent}건 복원`:'')+(fr.skip?` · 백업에 내용이 없는 파일 ${fr.skip}건은 지금 것을 그대로 둠`:''),7000);
       document.getElementById('backup-restore').value='';
       setTimeout(()=>{go('dash');},500);
     }catch(err){
