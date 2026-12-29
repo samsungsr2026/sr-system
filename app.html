@@ -104,7 +104,7 @@ input,button,select{font-family:inherit}
 .dash [style*="monospace"]{font-family:inherit!important;font-variant-numeric:tabular-nums}
 .d-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .d-top .page-title{font-size:24px;letter-spacing:-.02em}.d-top .page-sub{margin:0}
-.dash{--in:#0b7f6e;--in-bg:#e3f4f0;--out:#d35a0c;--out-bg:#fdeee3}
+:root{--in:#0b7f6e;--in-bg:#e3f4f0;--out:#d35a0c;--out-bg:#fdeee3}
 .d-hero{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;margin-bottom:18px}
 .dash .d-flow{margin:0;padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2fr) minmax(190px,1fr);align-items:stretch}
 .d-side{padding:26px 28px;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
@@ -180,6 +180,31 @@ input,button,select{font-family:inherit}
 .iv-st.low{color:var(--red)}.iv-st.low:before{background:var(--red)}.iv-st.med{color:var(--amber)}.iv-st.med:before{background:var(--amber)}.iv-st.stop{color:var(--text3)}.iv-st.stop:before{background:var(--border2)}
 .iv-stop{opacity:.6}.iv-no{color:var(--border2)}.iv-dw{font-size:12px;font-weight:600;color:var(--blue)}
 @media (max-width:900px){.iv-bar{padding:12px}.iv-s .fi{font-size:15px}.iv-sg{overflow-x:auto}.iv-sg>div{padding:8px 11px}}
+
+/* 입출고 등록 (2026-12-29 정리): 입고=청록 ↓, 출고=주황 ↑ */
+.ios{max-width:1320px;margin:0 auto}.ios .page-title{font-size:24px;letter-spacing:-.02em}
+.ios .io-tabs{display:inline-flex;gap:0;background:#e6eaf3;border-radius:12px;padding:4px;margin-bottom:20px;max-width:100%;flex-wrap:wrap}
+.ios .io-tab{flex:none;padding:10px 20px;border:none;background:none;border-radius:9px;font-size:14px}
+.ios .io-tab.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(20,30,60,.14)}
+.ios .grid2{gap:20px;align-items:start}
+.ios .card{border:none!important;border-radius:16px;padding:0;overflow:visible;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04)}
+.io-h{display:flex;align-items:center;gap:12px;padding:20px 24px;border-radius:16px 16px 0 0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.io-h.in{background:linear-gradient(100deg,var(--in-bg),#fff)}.io-h.out{background:linear-gradient(100deg,var(--out-bg),#fff)}
+.io-h small{font-size:13px;font-weight:400;color:var(--text2);letter-spacing:0}
+.io-h .d-ar{width:34px;height:34px;color:#fff}.io-h .d-ar.in{background:var(--in)}.io-h .d-ar.out{background:var(--out)}
+.io-b{padding:22px 24px 24px}
+.ios .fl{font-size:13px;margin-bottom:7px}.ios .fg{margin-bottom:18px}
+.ios .fi{background:#f5f7fb;border-color:transparent;border-radius:11px;padding:13px 15px;font-size:15px}.ios .fi:focus{background:#fff;border-color:var(--blue)}
+.ios .io-qty{font-size:22px;font-weight:700;padding:11px 15px;font-variant-numeric:tabular-nums}.ios .io-qty::placeholder{font-size:15px;font-weight:400}
+.io-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ios .io-go{width:100%;justify-content:center;padding:16px;font-size:16px;font-weight:700;border-radius:12px;color:#fff;margin-top:4px}.io-go.in{background:var(--in)}.io-go.out{background:var(--out)}.io-go:hover{filter:brightness(1.07)}
+.io-sw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.io-sw button{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px;border-radius:12px;border:none;background:#f0f3f9;color:var(--text2);font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.io-sw .d-ar{background:#fff;color:var(--text3)}.io-sw .on.in{background:var(--in);color:#fff}.io-sw .on.in .d-ar{color:var(--in)}.io-sw .on.out{background:var(--out);color:#fff}.io-sw .on.out .d-ar{color:var(--out)}
+.ios .uzn{border-radius:14px;background:#f7f9fd;border:1.5px dashed var(--border2)}.ios .uzn:hover{background:#eef3ff;border-color:var(--blue)}
+.ios #io-abtn{border-radius:12px;color:#fff}.ios #io-abtn.bbr{background:var(--out)}.ios #io-abtn.bbg{background:var(--in)}
+.io-tp{display:flex;gap:16px;margin-top:14px;font-size:13px;color:var(--text3)}.io-tp a{color:var(--blue);font-weight:600;cursor:pointer}
+@media (max-width:900px){.io-b{padding:16px}.io-h{padding:16px}.io-2{grid-template-columns:1fr}.ios .io-tab{padding:9px 12px;font-size:13px}}
 
 /* 폼 */
 .fg{margin-bottom:14px}
@@ -5332,7 +5357,7 @@ function rInv(){
     <div id="inv-pagination-box">${invPaginationHtml(list)}</div>
   </div></div>`;}
 function rIO(){
-  return `
+  return `<div class="ios">
   <div class="page-title">입출고 등록</div>
   <div class="page-sub">재고 입고 및 출고를 등록합니다</div>
   <div class="io-tabs">
@@ -5342,33 +5367,33 @@ function rIO(){
     </div>
     <div class="io-tab${ioMode==='scan'?' on':''}" onclick="ioMode='scan';render()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V6a2 2 0 0 1 2-2h3M3 15v3a2 2 0 0 0 2 2h3M15 3h3a2 2 0 0 1 2 2v3M15 21h3a2 2 0 0 0 2-2v-3"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-      바코드 / 코드 입력
+      바코드 · 코드
     </div>
     <div class="io-tab${ioMode==='excel'?' on':''}" onclick="ioMode='excel';render()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
-      엑셀 업로드 (볼보 벌크)
+      엑셀 · 볼보 벌크
     </div>
     <div class="io-tab${ioMode==='ckd'?' on':''}" onclick="ioMode='ckd';render()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      엑셀 업로드 (VOLVO CKD)
+      엑셀 · VOLVO CKD
     </div>
   </div>
-  ${ioMode==='manual'?rManIO():ioMode==='scan'?rScanIO():rExIO()}`;
+  ${ioMode==='manual'?rManIO():ioMode==='scan'?rScanIO():rExIO()}</div>`;
 }
 
 function ioItemHTML(type,sq){
-  const col=type==='in'?'var(--green)':'var(--amber)';
-  const bg=type==='in'?'var(--green-bg)':'var(--amber-bg)';
+  const col=type==='in'?'var(--in)':'var(--out)';
+  const bg=type==='in'?'var(--in-bg)':'var(--out-bg)';
   if(!sq)return '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">🔍 품목을 검색하세요</div>';
   const f=inv.filter(i=>ciInc(i.name,sq)||ciInc(i.id,sq)||ciInc(i.classNo,sq)||altMatch(i,sq));
   if(!f.length)return '<div style="text-align:center;padding:16px;color:var(--text3)">검색 결과 없음</div>';
   return f.slice(0,30).map(it=>`
-    <div style="display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--border);cursor:pointer" onclick="selectIOItem('${type}','${it.id}')">
+    <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;background:#f7f9fd;border-radius:10px;margin-bottom:5px;cursor:pointer" onclick="selectIOItem('${type}','${it.id}')">
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:600">${it.name}</div>
         <div style="font-size:11px;color:var(--text3)">금형 <span style="font-family:monospace;color:var(--blue);font-weight:600">${it.id}</span> · 부품 ${it.classNo||'-'} · 재고 <span style="color:${it.qty<=it.min?'var(--red)':'var(--green)'};font-weight:600">${it.qty}${it.unit}</span></div>
       </div>
-      <button class="btn" style="background:${bg};color:${col};border:1px solid ${col};padding:6px 12px;font-size:12px;flex-shrink:0">선택</button>
+      <button class="btn" style="background:${bg};color:${col};padding:7px 14px;font-size:13px;flex-shrink:0">선택</button>
     </div>`).join('');
 }
 let ioSq={in:'',out:''};
@@ -5386,8 +5411,8 @@ function selectIOItem(type,id){
   const box=document.getElementById('io-result-'+type);
   if(box)box.innerHTML='';
   const info=document.getElementById(type==='in'?'ii-info':'oi-info');
-  const col=type==='in'?'var(--green)':'var(--amber)';
-  const bg=type==='in'?'var(--green-bg)':'var(--amber-bg)';
+  const col=type==='in'?'var(--in)':'var(--out)';
+  const bg=type==='in'?'var(--in-bg)':'var(--out-bg)';
   if(info){
     info.style.display='block';
     info.style.background=bg;
@@ -5453,49 +5478,27 @@ function coIncomplete(id){const s=document.getElementById(id);return !!s&&s.valu
 
 function rManIO(){
   const wo=adminOptions();
-  return `<div class="grid2">
-    <div class="card" style="border-color:rgba(45,212,160,.3)">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
-        <div style="width:36px;height:36px;background:var(--green-bg);border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-        <span style="font-size:16px;font-weight:700;color:var(--green)">입고 등록</span>
-      </div>
-      <div class="fg">
-        <label class="fl">품목 검색</label>
-        <div style="position:relative">
-          <svg style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" class="fi" id="ii-code" placeholder="품명, 금형번호, 부품번호 검색..." autocomplete="off"
-            style="padding-left:34px" oninput="ioSearch('in',this.value)">
+  const box=(t,ko,p)=>`<div class="card">
+      <div class="io-h ${t}">${ioArrow(t)}${ko} 등록<small>${t==='in'?'재고가 늘어납니다':'재고가 줄어듭니다'}</small></div>
+      <div class="io-b">
+        <div class="fg"><label class="fl">품목</label>
+          <div style="position:relative">
+            <svg style="position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" class="fi" id="${p}i-code" placeholder="품명, 금형번호, 부품번호 검색" autocomplete="off" style="padding-left:42px" oninput="ioSearch('${t}',this.value)">
+          </div>
+          <div id="io-result-${t}" style="max-height:220px;overflow-y:auto;margin-top:6px"></div>
+          <div id="${p}i-info" style="display:none;border-radius:10px;padding:10px 14px;margin-top:6px;font-size:13px"></div>
         </div>
-        <div id="io-result-in" style="max-height:200px;overflow-y:auto;margin-top:6px"></div>
-        <div id="ii-info" style="display:none;border-radius:8px;padding:8px 12px;margin-top:6px;font-size:13px"></div>
-      </div>
-      <div class="fg"><label class="fl">입고 수량</label><input type="number" class="fi" id="iq" placeholder="수량 입력" min="1" onfocus="this.select()"></div>
-      <div class="fg"><label class="fl">담당자</label><select class="fi" id="iw">${wo}</select></div>
-      <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="im" placeholder="입고 사유, 거래처 등"></div>
-      <button class="btn bbg btn-full" onclick="doIO2('in')">✓ 입고 등록</button>
-    </div>
-    <div class="card" style="border-color:rgba(245,158,11,.3)">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
-        <div style="width:36px;height:36px;background:var(--amber-bg);border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.5"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div>
-        <span style="font-size:16px;font-weight:700;color:var(--amber)">출고 등록</span>
-      </div>
-      <div class="fg">
-        <label class="fl">품목 검색</label>
-        <div style="position:relative">
-          <svg style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" class="fi" id="oi-code" placeholder="품명, 금형번호, 부품번호 검색..." autocomplete="off"
-            style="padding-left:34px" oninput="ioSearch('out',this.value)">
+        <div class="fg"><label class="fl">${ko} 수량</label><input type="number" class="fi io-qty" id="${p}q" placeholder="수량 입력" min="1" onfocus="this.select()"></div>
+        ${t==='out'?coInputHtml('oco','출고처'):''}
+        <div class="io-2">
+          <div class="fg"><label class="fl">담당자</label><select class="fi" id="${p}w">${wo}</select></div>
+          <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="${p}m" placeholder="${t==='in'?'입고 사유, 거래처 등':'출고 사유, 라인 번호 등'}"></div>
         </div>
-        <div id="io-result-out" style="max-height:200px;overflow-y:auto;margin-top:6px"></div>
-        <div id="oi-info" style="display:none;border-radius:8px;padding:8px 12px;margin-top:6px;font-size:13px"></div>
+        <button class="btn io-go ${t}" onclick="doIO2('${t}')">${ko} 등록</button>
       </div>
-      <div class="fg"><label class="fl">출고 수량</label><input type="number" class="fi" id="oq" placeholder="수량 입력" min="1" onfocus="this.select()"></div>
-      <div class="fg"><label class="fl">담당자</label><select class="fi" id="ow">${wo}</select></div>
-      ${coInputHtml('oco')}
-      <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="om" placeholder="출고 사유, 라인 번호 등"></div>
-      <button class="btn bbr btn-full" onclick="doIO2('out')">✓ 출고 등록</button>
-    </div>
-  </div>`;
+    </div>`;
+  return `<div class="grid2">${box('in','입고','i')}${box('out','출고','o')}</div>`;
 }
 
 // 직접입력 모드의 품목 검색 (금형번호/부품번호/바코드/추가품번으로 자동 매칭)
@@ -5584,32 +5587,30 @@ function doIO2(type){
 
 function rScanIO(){
   const wo=adminOptions(); // 담당자 = 관리자 계정만
-  return `<div class="grid2">
-    <div class="card">
-      <div class="card-title">입출고 구분 및 품목 검색</div>
-      <div style="display:flex;gap:8px;margin-bottom:16px">
-        <button class="btn${scanType==='in'?' bbg':' btn-full'}" onclick="scanType='in';render()" style="flex:1;justify-content:center">⬇️ 입고</button>
-        <button class="btn${scanType==='out'?' bbr':' btn-full'}" onclick="scanType='out';render()" style="flex:1;justify-content:center;background:${scanType==='out'?'var(--red)':'var(--bg3)'};color:${scanType==='out'?'#fff':'var(--text2)'};border:1px solid var(--border)">⬆️ 출고</button>
+  const ko=scanType==='in'?'입고':'출고';
+  return `<div class="card" style="max-width:680px">
+    <div class="io-b">
+      <div class="io-sw">
+        <button class="in${scanType==='in'?' on':''}" onclick="scanType='in';render()">${ioArrow('in')}입고</button>
+        <button class="out${scanType==='out'?' on':''}" onclick="scanType='out';render()">${ioArrow('out')}출고</button>
       </div>
-      <div id="scan-res" style="display:none;background:var(--green-bg);border:1px solid var(--green);border-radius:8px;padding:12px 14px;margin-bottom:14px">
-        <div style="font-size:11px;color:var(--text3);margin-bottom:3px">선택된 품목</div>
-        <div id="scan-nm" style="font-size:15px;font-weight:700"></div>
-        <div id="scan-info" style="font-size:13px;color:var(--text2);margin-top:2px"></div>
-      </div>
-      <div class="fg"><label class="fl">품목코드 입력 (바코드 스캔 또는 직접 입력)</label>
+      <div class="fg"><label class="fl">품목코드 (바코드를 찍거나 직접 입력)</label>
         <div style="display:flex;gap:8px">
-          <input type="text" class="fi" id="sc-code" placeholder="예: RB-001" style="flex:1" onkeydown="if(event.key==='Enter')doScan()">
-          <button class="btn bbl" onclick="doScan()">검색</button>
+          <input type="text" class="fi" id="sc-code" placeholder="금형번호 또는 부품번호" style="flex:1" onkeydown="if(event.key==='Enter')doScan()">
+          <button class="btn bbl" style="border-radius:11px;padding:0 22px" onclick="doScan()">찾기</button>
         </div>
       </div>
-    </div>
-    <div class="card" style="border-color:${scanType==='in'?'rgba(45,212,160,.3)':'rgba(245,158,11,.3)'}">
-      <div class="card-title">등록 정보</div>
-      <div class="fg"><label class="fl">수량</label><input type="number" class="fi" id="sc-qty" placeholder="수량" min="1" value="1"></div>
-      <div class="fg"><label class="fl">담당자</label><select class="fi" id="sc-w">${wo}</select></div>
-      ${scanType==='out'?coInputHtml('sc-co'):''}
-      <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="sc-memo" placeholder="메모"></div>
-      <button class="btn ${scanType==='in'?'bbg':'bbr'} btn-full" onclick="doScanIO()">✓ ${scanType==='in'?'입고':'출고'} 등록</button>
+      <div id="scan-res" style="display:none;background:#f5f7fb;border-radius:12px;padding:14px 16px;margin-bottom:18px">
+        <div id="scan-nm" style="font-size:17px;font-weight:700"></div>
+        <div id="scan-info" style="font-size:13px;color:var(--text2);margin-top:3px"></div>
+      </div>
+      <div class="fg"><label class="fl">${ko} 수량</label><input type="number" class="fi io-qty" id="sc-qty" placeholder="수량" min="1" value="1"></div>
+      ${scanType==='out'?coInputHtml('sc-co','출고처'):''}
+      <div class="io-2">
+        <div class="fg"><label class="fl">담당자</label><select class="fi" id="sc-w">${wo}</select></div>
+        <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="sc-memo" placeholder="메모"></div>
+      </div>
+      <button class="btn io-go ${scanType}" onclick="doScanIO()">${ko} 등록</button>
     </div>
   </div>`;
 }
@@ -5685,24 +5686,18 @@ function rExIO(){
   return `
   <div class="grid2">
     <!-- 좌측: 업로드 영역 -->
-    <div class="card" style="border-color:rgba(26,107,255,.3)">
-      <div class="card-title">📤 파일 업로드</div>
-      <div style="display:flex;gap:8px;margin-bottom:14px">
-        <button class="btn bbl" style="flex:1;justify-content:center;font-size:12px" onclick="dlIOTpl()">⬇️ 일반 양식</button>
-        <button class="btn bbp" style="flex:1;justify-content:center;font-size:12px" onclick="dlVolvoTpl()">⬇️ 볼보 양식</button>
-      </div>
-
+    <div class="card"><div class="io-h">파일 올리기<small>${ioMode==='ckd'?'VOLVO CKD':'볼보 벌크'}</small></div><div class="io-b" style="padding-top:0">
       <!-- 드래그 앤 드롭 영역 -->
       <div id="io-drop" class="uzn"
            onclick="document.getElementById('io-f').click()"
            ondragover="ioDragOver(event)"
            ondragleave="ioDragLeave(event)"
            ondrop="ioDrop(event)"
-           style="padding:36px 20px">
+           style="padding:52px 20px">
         <input type="file" id="io-f" accept=".csv,.xls,.xlsx,.txt" onchange="rdIOFile(this.files[0])" style="display:none">
-        <div style="font-size:48px;margin-bottom:12px">📂</div>
-        <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">파일 선택 또는 드래그</div>
-        <div style="font-size:12px;color:var(--text3)">.xls / .xlsx / .csv 지원</div>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:12px"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">파일을 끌어다 놓거나 눌러서 선택</div>
+        <div style="font-size:12px;color:var(--text3)">xls · xlsx · csv</div>
       </div>
 
       <!-- 업로드된 파일 정보 (파일 선택 시 나타남) -->
@@ -5717,16 +5712,14 @@ function rExIO(){
         </div>
       </div>
 
-      <div style="margin-top:14px;padding:10px 12px;background:var(--blue-bg);border:1px solid rgba(26,107,255,.2);border-radius:6px;font-size:12px;color:var(--text2);line-height:1.5">
-        <strong style="color:var(--blue)">💡 자동 감지</strong><br>
-        볼보 출고 데이터(.xls)는 자동으로 인식되어 부품번호로 매칭됩니다.
-      </div>
-    </div>
+      <div class="io-tp"><span>빈 양식 받기</span><a onclick="dlIOTpl()">일반 양식</a><a onclick="dlVolvoTpl()">볼보 양식</a></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text3)">볼보 출고 파일은 자동으로 알아보고 부품번호로 찾습니다.</div>
+    </div></div>
 
     <!-- 우측: 미리보기 + 등록 버튼 (항상 표시) -->
-    <div class="card" id="io-preview-card" style="border-color:rgba(245,158,11,.4)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div class="card-title" style="margin-bottom:0">📋 등록 대기 목록</div>
+    <div class="card" id="io-preview-card">
+      <div class="io-h" style="justify-content:space-between;flex-wrap:wrap">
+        <span>등록 대기 목록</span>
         <div style="display:flex;align-items:center;gap:6px">
           <span style="font-size:11px;color:var(--text3)">담당자</span>
           <select class="fi" id="io-dw" style="width:110px;padding:6px 10px;font-size:12px">${wo}</select>
@@ -5736,11 +5729,10 @@ function rExIO(){
         </div>
       </div>
 
-      <!-- 파일 미업로드 상태 -->
-      <div id="io-empty" style="text-align:center;padding:50px 20px;color:var(--text3)">
-        <div style="font-size:48px;margin-bottom:12px;opacity:.5">📭</div>
-        <div style="font-size:14px;font-weight:600;color:var(--text2);margin-bottom:6px">아직 파일을 업로드하지 않았습니다</div>
-        <div style="font-size:12px">왼쪽에서 파일을 선택하거나 끌어다 놓으세요</div>
+      <div class="io-b" style="padding-top:0"><!-- 파일 미업로드 상태 -->
+      <div id="io-empty" style="text-align:center;padding:86px 20px;color:var(--text3)">
+        <div style="font-size:15px;font-weight:600;color:var(--text2);margin-bottom:6px">아직 올린 파일이 없습니다</div>
+        <div style="font-size:13px">왼쪽에 파일을 올리면 여기에 목록이 나옵니다</div>
       </div>
 
       <!-- 미리보기 데이터 (파일 업로드 시 표시) -->
@@ -5768,7 +5760,7 @@ function rExIO(){
         <div style="text-align:center;margin-top:8px;font-size:11px;color:var(--text3)">
           💡 버튼을 누르면 <strong style="color:var(--red)">현재고에서 즉시 차감</strong>됩니다
         </div>
-      </div>
+      </div></div>
     </div>
   </div>`;
 }
