@@ -7410,9 +7410,31 @@ function poSelHtml(){
     <button class="btn" id="po-confirm-btn" style="background:var(--green);color:#fff;padding:12px 26px;font-size:15px;font-weight:800;margin-left:8px" onclick="poConfirm()">✅ 발주 확인 (태그 없이)</button>
   </div>`;
 }
+// 출하 경고(직전달 출하량이 그 전달의 50% 이하) 품목은 발주 전에 한 번 더 확인 — [확인했습니다]를 눌러야 진행 (2026-12-29)
+let _poWarnGo=null;
+function poWarnAsk(it,q,go){
+  const x=shipWarnList().find(w=>w.iid===it.id);
+  if(!x)return false;
+  const m=shipStats().months, row=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--bg3);font-size:15px"><span style="color:var(--text2)">${l}</span><b style="color:${c||'var(--text)'}">${v}</b></div>`;
+  _poWarnGo=go;
+  document.getElementById('mo-title').textContent='⚠️ 출하 경고 품목입니다';
+  document.getElementById('mb').innerHTML=`<div id="po-warn">
+    <div style="background:var(--red-bg);color:var(--red);border-radius:10px;padding:14px 16px;font-size:15px;font-weight:700;line-height:1.6;margin-bottom:12px">출하가 크게 줄어든 품목입니다.<br>생산 발주를 낼지 한 번 더 확인하세요.</div>
+    ${row('품목',poEsc(it.id)+(it.name?' · '+poEsc(it.name):''))}
+    ${row(m[1].label+' 출하',x.prev.toLocaleString()+'EA')}
+    ${row(m[2].label+' 출하',x.last.toLocaleString()+'EA ('+x.rate+'%)','var(--red)')}
+    ${row('현재 재고',(Number(it.qty)||0).toLocaleString()+'EA')}
+    ${row('이번 발주수량',q.toLocaleString()+'EA','var(--blue)')}
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn" style="flex:1;justify-content:center;padding:13px;background:var(--bg3);color:var(--text2)" onclick="cmo()">취소</button>
+      <button class="btn bbr" id="po-warn-go" style="flex:2;justify-content:center;padding:13px" onclick="const f=_poWarnGo;_poWarnGo=null;cmo();if(f)f()">확인했습니다 — 발주 진행</button>
+    </div></div>`;
+  document.getElementById('ov').classList.add('on');
+  return true;
+}
 // 태그 출력 없이 생산 발주만 등록 (발주 이력·금일 생산 현황에 바로 반영)
 let _poConfirmBusy=false;
-async function poConfirm(){
+async function poConfirm(warned){
   if(_poConfirmBusy)return;
   const it=inv.find(x=>x.id===poId);
   if(!it){tst('품목을 먼저 선택하세요');return;}
@@ -7420,7 +7442,8 @@ async function poConfirm(){
   if(!poDate){tst('발주일자를 입력하세요');return;}
   const q=parseInt(poQty),pk=parseInt(poPack);
   if(!(q>0)){tst('발주수량을 입력하세요');return;}
-  if(!confirm(`태그 출력 없이 생산 발주를 등록할까요?\n\n${it.id} · 발주일자 ${poDate} · ${q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''}`))return;
+  if(warned!==true&&poWarnAsk(it,q,()=>poConfirm(true)))return;
+  if(warned!==true&&!confirm(`태그 출력 없이 생산 발주를 등록할까요?\n\n${it.id} · 발주일자 ${poDate} · ${q.toLocaleString()}EA${poWorker?' · 생산자 '+poWorker:''}`))return;
   _poConfirmBusy=true;
   const b=document.getElementById('po-confirm-btn');if(b)b.disabled=true;
   const rec={id:poNewId(),moldNo:it.id,name:it.name||'',classNo:it.classNo||'',date:poDate,qty:q,pack:pk>0?pk:0,tags:0,worker:poWorker||'',ts:Date.now()};
@@ -7443,7 +7466,7 @@ function poCalc(){
   if(!p){el.textContent='발주수량과 포장수량을 입력하세요';return;}
   el.innerHTML=`태그 <span style="color:var(--blue)">${p.n}장</span> + 여분 ${p.extra}장 + 발주표 1칸 (A4 ${p.pages}장) — `+`모든 태그 ${p.pk}EA`+(p.last!==p.pk?` (발주수량이 포장수량으로 나누어떨어지지 않아 마지막 장도 ${p.pk}EA로 출력)`:'');
 }
-function poPrint(){
+function poPrint(warned){
   const it=inv.find(x=>x.id===poId);
   if(!it){tst('품목을 먼저 선택하세요');return;}
   if(!poWorkerOk())return;
@@ -7451,6 +7474,7 @@ function poPrint(){
   const p=poPlan();
   if(!p){tst('발주수량과 포장수량을 입력하세요');return;}
   if(p.n>400){tst('태그가 너무 많습니다 (최대 400장). 포장수량을 확인하세요');return;}
+  if(warned!==true&&poWarnAsk(it,p.q,()=>poPrint(true)))return;
   const labels=[];
   for(let i=0;i<p.n+p.extra;i++){ // 발주분 + 여분 8장 — 나누어떨어지지 않아도 모든 태그를 포장수량으로 표시
     labels.push({name:it.name||'',classNo:it.classNo||'',id:it.id,printQty:p.pk,packUnit:p.pk,location:it.location||'',order:{date:poDate,qty:p.q,worker:poWorker}});
