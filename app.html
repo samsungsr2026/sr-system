@@ -2047,12 +2047,14 @@ function isMaster(){return curUser&&curUser.role==='master';}
 function roleName(r){return r==='master'?'마스터 관리자':r==='admin'?'관리자':'일반 사용자';}
 // ★ 담당자 후보 목록 - 관리자(master/admin) 계정의 이름만 반환
 function getAdminNames(){
-  const list=accounts.filter(a=>a.role==='master'||a.role==='admin').map(a=>a.name);
+  const list=accounts.filter(a=>(a.role==='master'||a.role==='admin')&&!a.hide).map(a=>a.name); // hide: 계정 관리에서 '숨김'으로 정한 사람
   return list.length?list:['(관리자 없음)'];
 }
 // 담당자 select 옵션 HTML 생성 (현재 로그인 사용자 selected)
 function adminOptions(){
-  return getAdminNames().map(n=>`<option ${curUser&&curUser.name===n?'selected':''}>${n}</option>`).join('');
+  const names=getAdminNames();
+  // 로그인한 사람이 숨김이면 첫 번째 사람이 저절로 선택되지 않도록 빈칸으로 시작
+  return (curUser&&!names.includes(curUser.name)?'<option value="">-- 선택하세요 --</option>':'')+names.map(n=>`<option ${curUser&&curUser.name===n?'selected':''}>${n}</option>`).join('');
 }
 // 데이터 수정 작업 전 권한 체크 - 권한 없으면 막고 false 반환
 function requireEdit(){
@@ -4241,8 +4243,9 @@ function renderPurchaseModal(dn, preVendorIdx, editIdx){
     <div class="fg"><label class="fl">담당자</label>
       <select class="fi" id="po-manager">
         ${(()=>{
-          const admins=accounts.filter(a=>a.role==='admin'||a.role==='master').map(a=>a.name);
-          const sorted=['장남영',...admins.filter(n=>n!=='장남영')];
+          const admins=getAdminNames();
+          const sorted=accounts.some(a=>a.name==='장남영'&&a.hide)?admins:['장남영',...admins.filter(n=>n!=='장남영')];
+          if(ep&&ep.manager&&!sorted.includes(ep.manager))sorted.push(ep.manager); // 이미 저장된 담당자는 유지
           return sorted.map(w=>`<option ${ep&&ep.manager===w?'selected':''}>${w}</option>`).join('');
         })()}
       </select>
@@ -15209,7 +15212,7 @@ function openAccountMgr(){
 }
 function renderAccountMgr(){
   document.getElementById('mb').innerHTML=`
-    <div class="info-box">관리자·일반 사용자 계정을 추가하거나 삭제합니다. 관리자 이상만 데이터를 수정할 수 있습니다.</div>
+    <div class="info-box">관리자·일반 사용자 계정을 추가하거나 삭제합니다. 관리자 이상만 데이터를 수정할 수 있습니다.<br>'선택창 보임'을 누르면 그 사람이 담당자 선택창에서 안 보입니다. 로그인은 그대로 됩니다.</div>
     <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:8px">등록된 계정 (${accounts.length})</div>
     ${accounts.map((a,i)=>`
       <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:7px">
@@ -15219,6 +15222,7 @@ function renderAccountMgr(){
           </div>
           <div style="font-size:11px;color:var(--text3);font-family:monospace">ID: ${a.id}</div>
         </div>
+        ${a.role==='user'?'':`<button onclick="hideAccount('${a.id}')" title="담당자 선택창에 이 사람을 보일지 정합니다" style="background:${a.hide?'var(--text2)':'#fff'};border:1px solid ${a.hide?'var(--text2)':'var(--border2)'};color:${a.hide?'#fff':'var(--text2)'};cursor:pointer;font-size:11px;font-weight:700;padding:4px 10px;border-radius:5px">${a.hide?'선택창 숨김':'선택창 보임'}</button>`}
         ${a.role==='master'&&accounts.filter(x=>x.role==='master').length<=1
           ? '<span style="font-size:11px;color:var(--text3)">삭제 불가</span>'
           : `<button onclick="delAccount(${i})" style="background:var(--red-bg);border:1px solid var(--red);color:var(--red);cursor:pointer;font-size:11px;font-weight:700;padding:4px 10px;border-radius:5px">삭제</button>`}
@@ -15252,6 +15256,15 @@ function addAccount(){
   saveAccounts();
   tst('✓ '+name+' ('+roleName(role)+') 계정 추가됨');
   renderAccountMgr();
+}
+// 담당자 선택창에서 숨기기/보이기 (로그인·권한·지난 기록은 그대로)
+function hideAccount(id){
+  if(!isMaster()){tst('권한이 없습니다');return;}
+  const a=accounts.find(x=>x.id===id);if(!a)return;
+  if(a.hide)delete a.hide;else a.hide=true;
+  saveAccounts();
+  tst(a.name+(a.hide?' — 선택창에서 숨겼습니다':' — 선택창에 다시 보입니다'));
+  renderAccountMgr();render();
 }
 function delAccount(i){
   if(!isMaster()){tst('권한이 없습니다');return;}
