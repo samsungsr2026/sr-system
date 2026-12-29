@@ -226,7 +226,6 @@ input,button,select{font-family:inherit}
  background:radial-gradient(620px 300px at 0 0,color-mix(in srgb,var(--g) 24%,transparent),transparent 70%),linear-gradient(120deg,#0b1430,#14224c);box-shadow:0 14px 34px rgba(11,20,48,.22)}
 .ih-h small{display:block;font-size:13px;color:#a9b6d8}.ih-n{font-size:46px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:6px 0 20px;font-variant-numeric:tabular-nums;white-space:nowrap}.ih-n i{font-style:normal;font-size:16px;font-weight:400;color:#a9b6d8;letter-spacing:0;margin-left:7px}
 .ih-k{display:flex;gap:28px;padding-bottom:8px}.ih-k b{display:block;font-size:18px;font-weight:500;margin-top:3px;font-variant-numeric:tabular-nums}
-.ih-gh{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#a9b6d8;margin-bottom:14px}.ih-gh span{display:flex;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}.ih-gh button{border:none;background:none;color:#a9b6d8;font-family:inherit;font-size:13px;padding:6px 15px;border-radius:8px;cursor:pointer}.ih-gh .on{background:var(--g);color:#0b1430;font-weight:600}
 .ih-b{display:flex;align-items:flex-end;gap:5px;height:138px}
 .ih-b div{flex:1 1 0;min-width:0;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;font-size:11px;color:#8493bd;font-variant-numeric:tabular-nums}
 .ih-b div:first-child{margin-left:auto}.ih-b i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(var(--g),color-mix(in srgb,var(--g) 22%,transparent));opacity:.8;margin-bottom:7px;transition:.15s}.ih-b div:hover{color:#fff}.ih-b div:hover i{opacity:1;box-shadow:0 0 16px color-mix(in srgb,var(--g) 60%,transparent)}
@@ -243,8 +242,15 @@ input,button,select{font-family:inherit}
 @media (max-width:1500px){.ih-b div{font-size:10px}.ih-b{gap:4px}.ih-h{gap:30px}}
 @media (max-width:900px){.ih-b div:nth-last-child(n+13){display:none}.ih-f .fi{min-width:0}.ih-m{flex:1 0 100%}.ih-h{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px 14px}.ih-n{font-size:36px}.ih-k{gap:20px}.ih-b{height:100px;gap:3px}.ih-b span{font-size:9px}.ih-f .fi{flex:1}.ih-f .ih-q{flex:1 0 100%}.ih-sw{width:100%}.ih-sw button{flex:1}.ih-d{padding-left:22px}}
 
-.ih-b.w,.ih-b.m{gap:10px}.ih-b.w div{max-width:90px;font-size:12px}.ih-b.m div{max-width:120px;font-size:12px}
-@media (max-width:900px){.ih-b.w,.ih-b.m{gap:5px}.ih-b.w div:nth-last-child(n+9){display:none}.ih-b.w span,.ih-b.m span{font-size:10px}}
+.ih-g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:26px}
+.ih-p{--g:#35e0c2;position:relative;color:#fff;border-radius:20px;padding:22px 26px 16px;cursor:pointer;background:radial-gradient(460px 240px at 0 0,color-mix(in srgb,var(--g) 22%,transparent),transparent 70%),linear-gradient(120deg,#0b1430,#14224c);box-shadow:0 10px 26px rgba(11,20,48,.18);min-width:0}.ih-p.out{--g:#ff9a52}
+.ih-p .t{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}.ih-p .t .d-ar{background:var(--g);color:#0b1430}.ih-p .t span{margin-left:auto;display:flex;gap:18px;font-size:12px;font-weight:400;color:#a9b6d8}.ih-p .t span b{color:#fff;font-size:14px;font-weight:500;margin-left:5px;font-variant-numeric:tabular-nums}
+.ih-p .ih-n{font-size:38px;margin:8px 0 14px}
+.ih-t{display:flex;align-items:flex-end;height:132px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:24px}
+.ih-t div{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}.ih-t i{width:8px;max-width:62%;border-radius:4px 4px 0 0;background:linear-gradient(var(--g),color-mix(in srgb,var(--g) 40%,transparent));transition:.15s}.ih-t.w i,.ih-t.m i{width:12px}
+.ih-t span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#8f9dc4;font-variant-numeric:tabular-nums}.ih-t div:hover{background:rgba(255,255,255,.06)}.ih-t div:hover i{box-shadow:0 0 14px color-mix(in srgb,var(--g) 65%,transparent)}
+.ih-u{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:600}.ih-u span{display:flex;gap:7px}.ih-u button{border:1.5px solid #c3cde0;background:#fff;color:var(--text);font-family:inherit;font-size:15px;font-weight:600;padding:9px 20px;border-radius:11px;cursor:pointer}.ih-u .on{background:#1a5cff;border-color:#1a5cff;color:#fff}
+@media (max-width:900px){.ih-g2{gap:8px}.ih-p{padding:14px 12px 10px;border-radius:16px}.ih-p .t span{display:none}.ih-p .ih-n{font-size:23px;margin:8px 0 10px}.ih-p .ih-n i{font-size:12px;margin-left:3px}.ih-t{height:92px}.ih-t.d div:nth-last-child(n+13),.ih-t.w div:nth-last-child(n+9){display:none}.ih-t span{font-size:10px}.ih-u button{padding:9px 14px}}
 /* 생산 발주 현황 (2026-12-29): .ih 모양을 같이 쓰고 색만 파랑(발주)·청록(완료) */
 .ih.po{--c:var(--blue);--g:#5fa8ff}.ih.po.done{--c:var(--in);--g:#35e0c2}
 .ih.po .ih-h{grid-template-columns:auto minmax(0,1.25fr) minmax(0,1fr);align-items:center;padding-bottom:28px}.ih.po .ih-h.no3{grid-template-columns:auto minmax(0,1fr)}
@@ -6412,7 +6418,7 @@ function inHistMonthEnd(m){const [y,mo]=m.split('-').map(Number);return m+'-'+St
 function inHistMonthOpts(){
   const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'), cur=inHistMonth();
   const set=new Set([ym(new Date())]);
-  (txs||[]).forEach(t=>{if(t&&t.type===histType&&t.ts>0)set.add(ym(new Date(t.ts)));});
+  (txs||[]).forEach(t=>{if(t&&(t.type==='in'||t.type==='out')&&t.ts>0)set.add(ym(new Date(t.ts)));});
   if(cur)set.add(cur);
   return `<option value="">-- 월 선택 --</option>`+[...set].sort().reverse().map(m=>`<option value="${m}"${m===cur?' selected':''}>${+m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('');
 }
@@ -6440,14 +6446,12 @@ function inHistClear(){
   render();
 }
 function rInHist(){
-  const sw=(t,n)=>`<button class="${histType===t?'on':''}" onclick="histSetType('${t}')">${ioArrow(t)}${n}</button>`;
   return `<div class="ih ${histType}">
-  <div class="ih-top"><div><div class="page-title">입출고 이력 조회</div><div class="page-sub">언제 무엇이 ${histType==='in'?'들어왔는지':'나갔는지'} 날짜별로 봅니다</div></div>
-    <div class="ih-sw">${sw('in','입고')}${sw('out','출고')}</div></div>
+  <div class="ih-top"><div><div class="page-title">입출고 이력 조회</div><div class="page-sub">들어온 것과 나간 것을 같이 봅니다</div></div></div>
   <div class="ih-f">
     <input type="text" class="fi ih-q" placeholder="품명, 금형번호, 부품번호 검색" value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
-    ${histType==='out'?`<select class="fi" onchange="inHistSetCo(this.value)">
-          <option value=""${inHistCo===''?' selected':''}>전체 회사</option>
+    <select class="fi" title="출고에만 적용됩니다" onchange="inHistSetCo(this.value)">
+          <option value=""${inHistCo===''?' selected':''}>출고처 전체</option>
           ${CO_DEFAULT.map(c=>`<option value="${poEsc(c)}"${inHistCo===c?' selected':''}>${poEsc(c)}</option>`).join('')}
           <option value="__etc__"${inHistCo==='__etc__'?' selected':''}>기타 업체 선택</option>
           <option value="__none__"${inHistCo==='__none__'?' selected':''}>(회사 미지정)</option>
@@ -6455,7 +6459,7 @@ function rInHist(){
         <select class="fi" id="inhist-etc" onchange="inHistSetEtc(this.value)" style="display:${inHistCo==='__etc__'?'block':'none'}">
           <option value=""${inHistEtc===''?' selected':''}>-- 기타 업체 전체 --</option>
           ${inHistEtcList().map(c=>`<option value="${poEsc(c)}"${inHistEtc===c?' selected':''}>${poEsc(c)}</option>`).join('')}
-        </select>`:''}
+        </select>
     <div class="ih-m"><button title="이전 달" onclick="inHistShiftMonth(-1)">‹</button><select class="fi" id="inhist-month" onchange="inHistSetMonth(this.value)">${inHistMonthOpts()}</select><button title="다음 달" onclick="inHistShiftMonth(1)">›</button></div>
     <input type="date" class="fi" id="inhist-from" title="시작일" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)"><span style="color:var(--text3)">~</span>
     <input type="date" class="fi" id="inhist-to" title="종료일" value="${inHistTo}" onchange="inHistSetDate('to',this.value)">
@@ -6463,22 +6467,16 @@ function rInHist(){
   </div>
   <div id="inhist-body">${rInHistBody()}</div></div>`;
 }
-// 막대를 누르면 그 날짜만 보기
 let inHistG='d', inHistG0=''; // 그래프 단위 d=일 w=주 m=월 / 막대를 눌러 들어가기 전 단위('초기화' 때 되돌림)
 function inHistSetG(g){inHistG=g;inHistG0='';const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
-function inHistBar(k){ // 일: 그 날 / 주·월: 그 기간만 골라 날짜별로 펼쳐 봄
-  if(inHistG==='d'){inHistDay(k);return;}
-  const g=inHistG;inHistG='d';inHistG0=inHistG0||g;
-  if(g==='m'){inHistSetMonth(k);return;}
-  const e=new Date(k+'T00:00:00');e.setDate(e.getDate()+6);
-  inHistDay(k,e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0'));
-}
-function inHistDay(k,to){
-  to=to||k;inHistFrom=k;inHistTo=to;
-  const f=document.getElementById('inhist-from'),t=document.getElementById('inhist-to');
-  if(f)f.value=k;if(t)t.value=to;
-  inHistSyncMonth();
-  const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
+function inHistBar(k,type){ // 누른 막대의 기간·종류만 골라 날짜별로 펼쳐 봄
+  const f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(type)histType=type;
+  if(inHistG==='m'){inHistFrom=k+'-01';inHistTo=inHistMonthEnd(k);}
+  else{const e=new Date(k+'T00:00:00');if(inHistG==='w')e.setDate(e.getDate()+6);inHistFrom=k;inHistTo=f(e);}
+  if(inHistG!=='d'){inHistG0=inHistG0||inHistG;inHistG='d';}
+  if(document.activeElement)document.activeElement.blur();
+  render();
 }
 let inHistShow=20; // 한 번에 그리는 날짜 수 (전체를 그리면 느려서 '더 보기'로 나눔)
 function inHistMore(){inHistShow+=30;const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
@@ -6499,9 +6497,10 @@ function txOutDate(t){
   }
   return{d:reg(),src:'reg'};
 }
-function rInHistBody(){
-  const isIn=histType==='in';
-  let list=txs.filter(t=>t.type===histType);
+// 조건(기간·출고처·검색어)에 맞는 입고 또는 출고 내역
+function inHistList(type){
+  const isIn=type==='in';
+  let list=txs.filter(t=>t.type===type);
   if(inHistFrom){
     const f=new Date(inHistFrom);f.setHours(0,0,0,0);
     list=list.filter(t=>t.ts>=f.getTime());
@@ -6529,8 +6528,31 @@ function rInHistBody(){
     });
   }
   list=list.slice().sort((a,b)=>b.ts-a.ts);
-  const _pidx=poIdx();
-  if(!list.length)return `<div style="text-align:center;padding:80px 20px;color:var(--text3);font-size:15px">조건에 맞는 ${isIn?'입고':'출고'} 내역이 없습니다</div>`;
+  return list;
+}
+// 입고·출고 그래프: 같은 날짜 칸, 같은 눈금으로 나란히
+function inHistPanels(L){
+  const N=n=>Number(n||0).toLocaleString(), ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), md=k=>+k.slice(5,7)+'/'+ +k.slice(8);
+  const gk=ts=>{const d=new Date(ts);if(inHistG==='w')d.setDate(d.getDate()-(d.getDay()+6)%7);const k=ymd(d);return inHistG==='m'?k.slice(0,7):k;}; // 주는 월요일 시작
+  const G={in:{},out:{}}, D={in:new Set(),out:new Set()}, all=new Set();
+  ['in','out'].forEach(t=>L[t].forEach(x=>{const k=gk(x.ts),c=G[t][k]=G[t][k]||{q:0,n:0};c.q+=Number(x.qty)||0;c.n++;all.add(k);D[t].add(ymd(new Date(x.ts)));}));
+  const keys=[...all].sort().slice(-{d:24,w:14,m:12}[inHistG]);
+  const mx=Math.max(1,...keys.flatMap(k=>[(G.in[k]||{q:0}).q,(G.out[k]||{q:0}).q]));
+  const wEnd=k=>{const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+6);return md(ymd(d));};
+  const lb=k=>inHistG==='m'?+k.slice(5)+'월':md(k)+(inHistG==='w'?'~':''), tt=k=>inHistG==='m'?k.slice(0,4)+'년 '+ +k.slice(5)+'월':inHistG==='w'?md(k)+' ~ '+wEnd(k):md(k);
+  const step=inHistG==='d'?4:inHistG==='w'?2:1;
+  const box=(t,ko)=>{const tot=L[t].reduce((a,x)=>a+(Number(x.qty)||0),0);
+    return `<div class="ih-p ${t}" onclick="histSetType('${t}')"><div class="t">${ioArrow(t)}${ko}<span><em style="font-style:normal">건수<b>${N(L[t].length)}</b></em><em style="font-style:normal">하루 평균<b>${N(D[t].size?Math.round(tot/D[t].size):0)}</b></em></span></div>
+      <div class="ih-n">${N(tot)}<i>EA</i></div>
+      <div class="ih-t ${inHistG}">${keys.map((k,i)=>{const c=G[t][k]||{q:0,n:0};return `<div onclick="event.stopPropagation();inHistBar('${k}','${t}')" title="${tt(k)} · ${ko} ${N(c.q)}EA · ${N(c.n)}건"><i style="height:${c.q>0?`calc(3px + (100% - 3px) * ${(c.q/mx).toFixed(3)})`:'0'}"></i>${(keys.length-1-i)%step===0?`<span>${lb(k)}</span>`:''}</div>`;}).join('')}</div></div>`;};
+  return `<div class="ih-u">${{d:'날짜별',w:'주별',m:'월별'}[inHistG]} 수량<span>${[['d','일'],['w','주'],['m','월']].map(([k,l])=>`<button class="${inHistG===k?'on':''}" onclick="inHistSetG('${k}')">${l}</button>`).join('')}</span></div>
+  <div class="ih-g2">${box('in','입고')}${box('out','출고')}</div>`;
+}
+function rInHistBody(){
+  const isIn=histType==='in', L={in:inHistList('in'),out:inHistList('out')}, list=L[histType];
+  const _pidx=poIdx(), tb=(t,l)=>`<button class="${histType===t?'on':''}" onclick="histSetType('${t}')">${l}<span>${L[t].length.toLocaleString()}</span></button>`;
+  const head=inHistPanels(L)+`<div class="po-tab">${tb('in','입고 내역')}${tb('out','출고 내역')}</div>`;
+  if(!list.length)return head+`<div style="text-align:center;padding:60px 20px;color:var(--text3);font-size:15px">조건에 맞는 ${isIn?'입고':'출고'} 내역이 없습니다</div>`;
 
   const groups={};
   const order=[];
@@ -6540,23 +6562,10 @@ function rInHistBody(){
     if(!groups[key]){groups[key]=[];order.push(key);}
     groups[key].push(t);
   });
-  const totalQty=list.reduce((s,t)=>s+t.qty,0);
-  const sign=isIn?'+':'−', ko=isIn?'입고':'출고', N=n=>Number(n||0).toLocaleString();
+  const sign=isIn?'+':'−', N=n=>Number(n||0).toLocaleString();
   const byId={};inv.forEach(i=>{byId[i.id]=i;});
   const sum=k=>groups[k].reduce((s,t)=>s+(Number(t.qty)||0),0), md=k=>+k.slice(5,7)+'/'+ +k.slice(8);
-  // 막대: 일(최근 24일) / 주(월요일 시작, 최근 14주) / 월(최근 12개월)
-  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const gk=k=>{if(inHistG==='m')return k.slice(0,7);if(inHistG==='d')return k;const d=new Date(k+'T00:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d);};
-  const gs={},go2=[];order.forEach(k=>{const x=gk(k);if(!gs[x]){gs[x]={q:0,n:0};go2.push(x);}gs[x].q+=sum(k);gs[x].n+=groups[k].length;});
-  const days=go2.slice(0,{d:24,w:14,m:12}[inHistG]).reverse(), mx=Math.max(1,...days.map(k=>gs[k].q));
-  const wEnd=k=>{const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+6);return ymd(d);};
-  const lb=k=>inHistG==='m'?+k.slice(5)+'월':md(k)+(inHistG==='w'?'~':''), tt=k=>inHistG==='m'?k.slice(0,4)+'년 '+ +k.slice(5)+'월':inHistG==='w'?md(k)+' ~ '+md(wEnd(k)):md(k);
-  let html=`<div class="ih-h">
-    <div><small>${ko} 합계</small><div class="ih-n">${N(totalQty)}<i>EA</i></div>
-      <div class="ih-k"><small>건수<b style="color:#fff">${N(list.length)}</b></small><small>${ko}한 날<b style="color:#fff">${order.length}일</b></small><small>하루 평균<b style="color:#fff">${N(Math.round(totalQty/order.length))}</b></small></div></div>
-    <div><div class="ih-gh">${{d:'날짜별',w:'주별',m:'월별'}[inHistG]} ${ko} 수량<span>${[['d','일'],['w','주'],['m','월']].map(([k,l])=>`<button class="${inHistG===k?'on':''}" onclick="inHistSetG('${k}')">${l}</button>`).join('')}</span></div>
-    <div class="ih-b ${inHistG}">${days.map(k=>`<div onclick="inHistBar('${k}')" title="${tt(k)} · ${N(gs[k].q)}EA · ${N(gs[k].n)}건"><i style="height:calc(3px + (100% - 27px) * ${Math.max(0,gs[k].q/mx).toFixed(3)})"></i><span>${lb(k)}</span></div>`).join('')}</div></div>
-  </div>`;
+  let html=head;
   const shown=order.slice(0,inHistShow), no='<span style="color:var(--border2)">-</span>';
   html+=shown.map((k,x)=>{
     const d=new Date(k+'T00:00:00');
