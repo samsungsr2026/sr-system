@@ -5455,6 +5455,7 @@ function coNorm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
 function txCo(t){
   if(!t)return '';
   const c=coNorm(t.co);if(c)return c;
+  if(t.coNone)return ''; // 내역 수정에서 '선택 안함'으로 바꾼 건
   const m=String(t.memo||'');
   let r=m.match(/^\[발주출고[^\]]*\]\s*(.+)$/);if(r)return coNorm(r[1]);
   if(/^\[볼보CKD출고\]/.test(m))return 'VOLVO CKD';
@@ -6414,6 +6415,7 @@ function rInHist(){
 // 출고일 (2026-12): 볼보 엑셀 업로드 출고는 엑셀의 Delivery Date(메모의 '납기 …')를 출고일로, 그 외 출고는 등록일.
 // 반환 {d:'YYYY-MM-DD', src:'volvo'|'reg'}
 function txOutDate(t){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(t.od||'')))return{d:t.od,src:'edit'}; // 내역 수정에서 직접 고친 출고일 우선
   const reg=()=>{const d=new Date(t.ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const m=/납기\s+([^\s·]+)/.exec(String(t.memo||''));
   if(m){
@@ -7567,6 +7569,7 @@ function prodNameAt(it,ts){
 // 입출고 기록 1건의 생산자 표시 (PDA 등록 내역과 같은 기준): 입고일 당시 마지막 생산 발주 작업자 → 마지막 발주 작업자 → 품목 생산자 → 기록된 이름
 function txProdName(t){
   if(!t)return '';
+  if(t.pw)return t.pw==='-'?'':t.pw; // 내역 수정에서 직접 고친 생산자 우선
   const it=inv.find(i=>i.id===t.iid)||{id:t.iid};
   return prodNameAt(it,t.ts)||t.w||'';
 }
@@ -11336,38 +11339,98 @@ function changeIODate(v,type){
   dashTodayIO(type,true);
 }
 
-// 오늘 입/출고 내역 수정 - 수량/담당자/메모를 고치고 재고에 차액만큼 반영
+// 입/출고 내역 수정 (2026-12-29: 품목·수량·출고처·출고일·생산자·일시·담당자·메모 전체 수정)
+// 사용자가 실제로 바꾼 칸만 기록에 반영. 품목·수량이 바뀌면 재고도 되돌렸다가 새 값으로 다시 반영.
+// 생산자(t.pw)·출고일(t.od)은 여기서 직접 고친 경우에만 기록되며, 자동 계산값(생산 발주 기준·납기 기준)보다 우선함.
+function etTsVal(ts){const d=new Date(ts),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}
 function editTodayTx(id,type){
   if(!requireEdit())return;
   const t=txs.find(x=>String(x.id)===String(id));
   if(!t){tst('내역을 찾을 수 없습니다');return;}
   const it=inv.find(i=>i.id===t.iid);
-  const escP=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const co=txCo(t), pw=txProdName(t);
+  const o=(v,cur)=>`<option value="${poEsc(v)}"${v===cur?' selected':''}>${poEsc(v)}</option>`;
+  const sup=(SUPPLIERS||[]).filter(v=>v&&!CO_DEFAULT.includes(v));
+  const wks=[...new Set((WK||[]).concat(fieldWorkers||[]).filter(Boolean))];
+  const L=l=>`<label class="fl">${l}</label>`;
   document.getElementById('mo-title').textContent=(type==='in'?'📥 입고 내역 수정':'📤 출고 내역 수정')+' — '+(it?it.name:t.iid);
   document.getElementById('mb').innerHTML=`
-    <div class="fg"><label class="fl">수량 *</label><input type="number" class="fi" id="et-qty" min="1" value="${t.qty}"></div>
-    <div class="fg"><label class="fl">담당자</label><input type="text" class="fi" id="et-w" value="${escP(t.w||'')}"></div>
-    <div class="fg"><label class="fl">메모</label><input type="text" class="fi" id="et-memo" value="${escP(t.memo||'')}"></div>
-    <button class="btn bbl btn-full" onclick="saveTodayTxEdit(${t.id},'${type}')">✓ 수정 완료</button>`;
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px">
+      <div class="fg">${L('품목 * (금형번호 또는 품번)')}<input type="text" class="fi" id="et-item" value="${poEsc(t.iid)}" oninput="etItemInfo()"><div id="et-item-info" style="font-size:12px;margin-top:4px"></div></div>
+      <div class="fg">${L('수량 *')}<input type="number" class="fi" id="et-qty" min="1" value="${t.qty}"></div>
+      ${type==='out'?`<div class="fg">${L('출고처')}<select class="fi" id="et-co"><option value="">-- 선택 안함 --</option>
+        ${CO_DEFAULT.map(v=>o(v,co)).join('')}${co&&!CO_DEFAULT.includes(co)&&!sup.includes(co)?o(co,co):''}
+        ${sup.length?`<optgroup label="발주서 공급업체">${sup.map(v=>o(v,co)).join('')}</optgroup>`:''}</select></div>
+      <div class="fg">${L('출고일')}<input type="date" class="fi" id="et-od" value="${txOutDate(t).d}"></div>`:''}
+      <div class="fg">${L('생산자')}<select class="fi" id="et-pw" onchange="const d=document.getElementById('et-pw-direct');d.style.display=this.value==='__direct__'?'block':'none';if(this.value==='__direct__')d.focus()"><option value="">-- 선택 안함 --</option>
+        ${pw&&!wks.includes(pw)?o(pw,pw):''}${wks.map(v=>o(v,pw)).join('')}<option value="__direct__">✏️ 직접 입력</option></select>
+        <input type="text" class="fi" id="et-pw-direct" maxlength="20" placeholder="생산자 이름 입력" style="display:none;margin-top:6px"></div>
+      <div class="fg">${L((type==='in'?'입고':'출고')+' 등록 일시')}<input type="datetime-local" class="fi" id="et-ts" value="${etTsVal(t.ts)}"></div>
+      <div class="fg">${L('담당자')}<input type="text" class="fi" id="et-w" value="${poEsc(t.w||'')}"></div>
+      <div class="fg">${L('메모')}<input type="text" class="fi" id="et-memo" value="${poEsc(t.memo||'')}"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="dashTodayIO('${type}',true)">취소</button>
+      <button class="btn bbl" style="flex:2" id="et-save" onclick="saveTodayTxEdit(${t.id},'${type}')">✓ 수정 완료</button>
+    </div>`;
+  // 처음 화면에 나온 값: 저장할 때 이 값과 다른 칸만 수정한 것으로 봄
+  document.getElementById('mb').dataset.et=JSON.stringify({iid:t.iid,qty:t.qty,co,od:type==='out'?txOutDate(t).d:'',pw,ts:etTsVal(t.ts),w:t.w||'',memo:t.memo||''});
+  etItemInfo();
   document.getElementById('ov').classList.add('on');
+}
+function etFindItem(){
+  const v=(document.getElementById('et-item')?.value||'').trim();
+  return v?(inv.find(i=>i.id===v)||findInvByCode(v)||null):null;
+}
+function etItemInfo(){
+  const el=document.getElementById('et-item-info');if(!el)return;
+  const it=etFindItem();
+  el.style.color=it?'var(--blue)':'var(--red)';
+  el.textContent=it?`${it.name} · 금형번호 ${it.id}${it.classNo?' · 품번 '+it.classNo:''} · 현재고 ${it.qty}${it.unit||''}`:'등록되지 않은 품목입니다';
 }
 
 function saveTodayTxEdit(id,type){
   if(!requireEdit())return;
+  if(!_txLoaded){tst('⚠️ 서버 내역을 아직 받지 못했습니다. [최신 데이터]를 누른 뒤 다시 시도하세요',4000);return;}
   const t=txs.find(x=>String(x.id)===String(id));
   if(!t){tst('내역을 찾을 수 없습니다');return;}
-  const newQty=parseInt(document.getElementById('et-qty')?.value);
-  if(!newQty||newQty<1){tst('수량을 확인해주세요');return;}
-  const newW=document.getElementById('et-w')?.value?.trim()||'';
-  const newMemo=document.getElementById('et-memo')?.value?.trim()||'';
-  const idx=inv.findIndex(i=>i.id===t.iid);
-  if(idx<0){tst('품목을 찾을 수 없습니다');return;}
-  // 기존 수량을 되돌린 뒤 새 수량을 다시 반영 (입고는 더하고, 출고는 뺀 것이었으므로 부호 반대로 되돌림)
-  if(type==='in'){ inv[idx].qty-=t.qty; inv[idx].qty+=newQty; }
-  else { inv[idx].qty+=t.qty; inv[idx].qty-=newQty; }
-  t.qty=newQty; t.w=newW; t.memo=newMemo;
+  const o=JSON.parse(document.getElementById('mb').dataset.et||'{}');
+  const V=i=>(document.getElementById(i)?.value||'').trim();
+  const newQty=Number(V('et-qty'));
+  if(!Number.isInteger(newQty)||newQty<1){tst('수량을 확인해주세요');return;}
+  const itemTyped=V('et-item'), nit=itemTyped===o.iid?null:etFindItem();
+  if(itemTyped!==o.iid&&!nit){tst('등록되지 않은 품목입니다. 금형번호 또는 품번을 확인해주세요');return;}
+  const newIid=nit?nit.id:o.iid;
+  const tsS=V('et-ts'), newTs=new Date(tsS).getTime();
+  if(!tsS||!(newTs>0)){tst('등록 일시를 확인해주세요');return;}
+  const direct=V('et-pw')==='__direct__';
+  const newPw=(direct?V('et-pw-direct').replace(/[|,<>"]/g,' ').replace(/\s+/g,' ').trim():V('et-pw'));
+  if(direct&&!newPw){tst('생산자 이름을 입력하세요');return;}
+  const newOd=type==='out'?V('et-od'):'';
+  if(type==='out'&&!newOd){tst('출고일을 확인해주세요');return;}
+  const newCo=type==='out'?coNorm(V('et-co')):'', newW=V('et-w'), newMemo=V('et-memo');
+  // 재고: 지금 기록된 품목·수량을 되돌린 뒤 새 품목·수량으로 다시 반영 (출고는 부호 반대)
+  if(newIid!==t.iid||newQty!==t.qty){
+    const a=inv.find(i=>i.id===t.iid), b=inv.find(i=>i.id===newIid);
+    if(!a||!b){tst('재고에서 품목을 찾을 수 없어 품목·수량은 바꿀 수 없습니다');return;}
+    const s=type==='in'?1:-1;
+    a.qty-=s*t.qty; b.qty+=s*newQty;
+  }
+  const ch=[], c=(l,x,y)=>{if(x!==y){ch.push(`${l}: ${x===''?'(없음)':x} → ${y===''?'(없음)':y}`);return true;}return false;};
+  if(c('품목',t.iid,newIid))t.iid=newIid;
+  if(c('수량',t.qty,newQty))t.qty=newQty;
+  if(c('메모',o.memo,newMemo))t.memo=newMemo;
+  if(c('담당자',o.w,newW))t.w=newW;
+  if(c('일시',o.ts.replace('T',' '),tsS.slice(0,16).replace('T',' ')))t.ts=newTs;
+  if(type==='out'&&c('출고처',o.co,newCo)){delete t.coNone;if(newCo)t.co=newCo;else{delete t.co;t.coNone=1;}}
+  if(type==='out'&&c('출고일',o.od,newOd))t.od=newOd;
+  if(c('생산자',o.pw,newPw)){if(newPw)t.pw=newPw;else t.pw='-';}
+  if(!ch.length){tst('바뀐 내용이 없습니다');dashTodayIO(type,true);return;}
+  const it=inv.find(i=>i.id===t.iid);
+  addLog('io',(type==='in'?'입고':'출고')+' 내역 수정 — '+(it?it.name:t.iid),ch.join(' / '),t.iid);
   sv();
   cmo();
+  if(tab==='dash')render();
   tst('✅ 수정 완료');
   dashTodayIO(type,true);
 }

@@ -1005,6 +1005,7 @@ function pdaPoEnsure() {
   }).catch(() => {}).then(() => { _pdaPoBusy = false; });
 }
 function txWorkerName(t) {
+  if (t && t.pw) return t.pw === '-' ? '' : t.pw; // PC 내역 수정에서 직접 고친 생산자 우선
   if (_pdaPo && t && t.iid) {
     const d = new Date(t.ts), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     let best = null;
