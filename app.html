@@ -6786,22 +6786,16 @@ function rSet(){
       </div>
 
       <div class="card" style="border-color:rgba(192,120,0,.3)">
-        <div class="card-title" style="color:var(--amber)">💾 전체 백업 / 복원 (JSON)</div>
-        <div style="font-size:12px;color:var(--text3);margin-bottom:10px">
-          <strong>모든 데이터</strong>(재고·입출고·발주서·계정·생산자·공급업체·사진·도면)를 한 파일로 백업합니다. 다른 컴퓨터로 이전하거나 복원 시 사용하세요.
+        <div class="card-title" style="color:var(--amber)">💾 자료 백업 / 복원 (마스터 전용)</div>
+        ${isMaster()?`<div style="font-size:12px;color:var(--text3);margin-bottom:10px">
+          재고·입출고·발주서·근태·공지·계정을 한 파일로 백업합니다. <strong style="color:var(--red)">도면·사진·첨부파일의 내용은 들어 있지 않습니다.</strong>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn bba btn-full" onclick="dlBackupAll()">💾 전체 백업 다운로드 (JSON)</button>
+          <button class="btn bba btn-full" onclick="dlBackupAll()">💾 자료 백업 다운로드</button>
           <button class="btn btn-full" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);font-size:13px"
-            onclick="document.getElementById('backup-restore').click()">📥 백업 파일 복원 (JSON)</button>
+            onclick="document.getElementById('backup-restore').click()">📥 백업 파일 복원 (비상용)</button>
           <input type="file" id="backup-restore" accept=".json" style="display:none" onchange="restoreBackup(this.files[0])">
-        </div>
-        <div style="font-size:11px;color:var(--text3);margin-top:10px;padding:8px 10px;background:var(--amber-bg);border-radius:6px;line-height:1.5">
-          💡 <strong style="color:var(--amber)">권장</strong>: 매월 1회 백업 파일을 다운받아 별도 저장하세요. 브라우저 데이터가 삭제되면 모든 정보가 사라집니다.
-        </div>
-        <div style="height:1px;background:var(--border);margin:14px 0"></div>
-        <button class="btn btn-full" style="background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3);font-size:13px;padding:11px"
-          onclick="if(requireEdit()&&confirm('초기화하시겠습니까?')){inv=JSON.parse(JSON.stringify(S));txs=[];sv();go('dash');}">⚠️ 샘플 데이터로 초기화</button>
+        </div>`:`<div style="font-size:13px;color:var(--text3);padding:10px 0">🔒 마스터 계정으로 로그인해야 사용할 수 있습니다.</div>`}
       </div>
     </div>
   </div>`;
@@ -14457,6 +14451,7 @@ function addNotice(){
 }
 
 function dlBackupAll(){
+  if(!isMaster()){tst('🔒 백업은 마스터만 할 수 있습니다');return;}
   const now=new Date();
   const stamp=now.getFullYear()+('0'+(now.getMonth()+1)).slice(-2)+('0'+now.getDate()).slice(-2)+'_'+('0'+now.getHours()).slice(-2)+('0'+now.getMinutes()).slice(-2);
   const backup={
@@ -14539,7 +14534,8 @@ function restoreFiles(d){
 }
 function restoreBackup(file){
   if(!file)return;
-  if(!requireEdit()){
+  if(!isMaster()){
+    tst('🔒 복원은 마스터만 할 수 있습니다');
     document.getElementById('backup-restore').value='';
     return;
   }
