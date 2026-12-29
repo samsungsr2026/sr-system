@@ -106,8 +106,27 @@ input,button,select{font-family:inherit}
 .d-top .page-title{font-size:24px;letter-spacing:-.02em}.d-top .page-sub{margin:0}
 .d-acts{display:flex;gap:8px}.d-acts .btn{background:var(--bg2);color:var(--text);border:1px solid var(--border);padding:10px 16px}
 .d-acts .btn:hover{border-color:var(--blue);color:var(--blue)}
-.dash .d-kpis{display:grid;grid-template-columns:repeat(4,1fr);padding:0;overflow:hidden}
-.d-kpi{padding:22px 24px;cursor:pointer;border-left:1px solid var(--bg3)}.d-kpi:first-child{border-left:none}.d-kpi:hover{background:#f7f9fd}
+.dash{--in:#0b7f6e;--in-bg:#e3f4f0;--out:#d35a0c;--out-bg:#fdeee3}
+.d-hero{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;margin-bottom:18px}
+.dash .d-flow{margin:0;padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2fr) minmax(190px,1fr);align-items:stretch}
+.d-side{padding:26px 28px;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
+.d-side.in{background:linear-gradient(100deg,var(--in-bg),#fff)}.d-side.out{background:linear-gradient(260deg,var(--out-bg),#fff);text-align:right;align-items:flex-end}
+.d-side:hover .d-big{opacity:.75}
+.d-tag{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text)}
+.d-ar{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle}
+.d-ar.in{background:var(--in-bg);color:var(--in)}.d-ar.out{background:var(--out-bg);color:var(--out)}
+.d-side .d-ar.in{background:var(--in);color:#fff}.d-side .d-ar.out{background:var(--out);color:#fff}
+.d-big{font-size:42px;font-weight:800;letter-spacing:-.04em;line-height:1.1;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.d-side.in .d-big,.dash .in>b,.dash b.in,.dash .d-num.in{color:var(--in)}.d-side.out .d-big,.dash .out>b,.dash b.out,.dash .d-num.out{color:var(--out)}
+.d-chart{padding:18px 8px 12px;min-width:0}.d-bars{display:flex;height:100%}
+.d-bars .c{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.d-bars .u,.d-bars .w{width:100%;height:58px;display:flex;justify-content:center;cursor:pointer}.d-bars .u{align-items:flex-end;border-bottom:1px solid var(--border)}.d-bars .w{align-items:flex-start}
+.d-bars .u:hover,.d-bars .w:hover{background:#f5f7fb}
+.d-bars .b{width:56%;max-width:16px;opacity:.42}.d-bars .b.in{background:var(--in);border-radius:4px 4px 0 0}.d-bars .b.out{background:var(--out);border-radius:0 0 4px 4px}.d-bars .now .b,.d-bars .u:hover .b,.d-bars .w:hover .b{opacity:1}
+.d-bars span{font-size:11px;color:var(--text3);height:16px;margin-top:4px;white-space:nowrap}.d-bars .now span{color:var(--text);font-weight:700}
+.d-alerts{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.d-kpi{background:var(--bg2);border-radius:16px;padding:14px 20px;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04);display:grid;grid-template-columns:1fr auto;align-items:center}
+.d-kpi .d-num{grid-row:1/3;grid-column:2;margin:0;font-size:30px}.d-kpi:hover{background:#f7f9fd}
 .d-lb{font-size:13px;color:var(--text2)}
 .d-num{font-size:32px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text);margin:6px 0 2px;line-height:1.15}
 .d-num span{font-size:15px;font-weight:500;color:var(--text2);margin-left:3px;letter-spacing:0}.d-num.d-warn{color:var(--red)}
@@ -119,18 +138,22 @@ input,button,select{font-family:inherit}
 .d-list>div:first-child{border-top:none}.d-list b{color:var(--text);font-weight:600}
 .d-list .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .d-list .q{min-width:64px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
-.d-list .t{font-size:12px;font-weight:700}.d-list .t.in{color:var(--blue)}.d-list .t.out{color:var(--text2)}
 .d-list .btn{padding:5px 12px;font-size:12px;background:var(--bg3);color:var(--text)}
 .d-tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .d-tbl th{font-size:12px;font-weight:500;color:var(--text3);padding:0 0 8px;text-align:left}.d-tbl td{padding:12px 0;border-top:1px solid var(--bg3);cursor:pointer;color:var(--text2)}
 .d-tbl .r{text-align:right}.d-tbl b{color:var(--text);font-size:16px}.d-tbl small{display:inline-block;min-width:58px;color:var(--text3);font-size:12px}
 .d-rub{display:grid;grid-template-columns:1fr 1fr;gap:0}.d-rub>div{cursor:pointer;padding-right:18px}.d-rub>div+div{border-left:1px solid var(--bg3);padding:0 0 0 18px}
-.d-mat{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);padding:4px 0;font-variant-numeric:tabular-nums}.d-mat b{color:var(--text);font-weight:600}
+.d-mat{position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--text2);padding:4px 0 8px;font-variant-numeric:tabular-nums}.d-mat b{color:var(--text);font-weight:600}.d-mat i{position:absolute;left:0;bottom:2px;height:3px;border-radius:2px;opacity:.55}.d-mat i.in{background:var(--in)}.d-mat i.out{background:var(--out)}
 .d-miss{font-size:12px;color:var(--red);margin-top:10px;line-height:1.6}
-.dash .pr-mold{color:var(--text)!important}
+.d-prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.d-prod>div{background:#f6f8fc;border-radius:12px;padding:12px 14px;cursor:pointer;min-width:0}.d-prod>div:hover{background:var(--bg3)}
+.d-prod .n{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--text)}.d-prod .n span{font-size:12px;color:var(--text2)}.d-prod .n span b{font-size:20px;letter-spacing:-.02em;margin-right:1px}
+.d-prod .m{font-size:12px;color:var(--text2);margin:4px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-prod .idle{background:none;box-shadow:inset 0 0 0 1px var(--bg3)}.d-prod .idle .n,.d-prod .idle .m,.d-prod .idle .n span{color:var(--text3)}
 .dash #dpo-card .tbl td,.dash #dpo-card .tbl th{border-color:var(--bg3)}
 .dash #dpo-card .tbl td:first-child{color:var(--text)!important}
-@media (max-width:900px){.dash .d-kpis{grid-template-columns:1fr 1fr}.d-kpi{border-left:none;border-bottom:1px solid var(--bg3);padding:16px}.d-num{font-size:24px}.d-grid{grid-template-columns:1fr;gap:12px}.dash .card{padding:16px}.dash .d-kpis{padding:0}}
+@media (max-width:1180px){.d-hero{grid-template-columns:1fr}.d-alerts{grid-template-rows:none;grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.dash .d-flow{grid-template-columns:1fr 1fr}.d-chart{grid-row:2;grid-column:1/3}.d-side{padding:16px}.d-big{font-size:28px}.d-num{font-size:24px}.d-grid{grid-template-columns:1fr;gap:12px}.dash .card{padding:16px}.dash .d-hero .d-flow{padding:0!important}.d-kpi{padding:12px 14px}}
 
 /* 폼 */
 .fg{margin-bottom:14px}
@@ -5143,6 +5166,20 @@ td{padding:10px;border:1px solid #ccc;text-align:center}
 // ── 외주업체 관리 끝 ─────────────────────────────────────────────
 
 // ── 대시보드 ──────────────────────────────────────────────────────
+// 입고=들어옴(↓ 청록), 출고=나감(↑ 주황): 대시보드 전체에서 같은 색·방향으로 구분
+function ioArrow(t){return `<i class="d-ar ${t}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${t==='in'?'M12 5v14M6 13l6 6 6-6':'M12 19V5M6 11l6-6 6 6'}"/></svg></i>`;}
+// 최근 14일 입출고 흐름: 가운데 선 위=입고, 아래=출고. 막대를 누르면 그날 내역
+function dashFlow(){
+  const days=[], t0=new Date();t0.setHours(0,0,0,0);
+  for(let k=13;k>=0;k--){const d=new Date(t0);d.setDate(d.getDate()-k);days.push({d,a:d.getTime(),in:0,out:0});}
+  const end=new Date(t0);end.setDate(end.getDate()+1);
+  txs.forEach(t=>{if(!(t.ts>=days[0].a&&t.ts<end.getTime()))return;for(let k=13;k>=0;k--)if(t.ts>=days[k].a){if(t.type==='in'||t.type==='out')days[k][t.type]+=Number(t.qty)||0;break;}});
+  const mx=Math.max(1,...days.map(x=>Math.max(x.in,x.out)));
+  const bar=(x,t)=>`<div class="b ${t}" style="height:${x[t]?Math.max(3,Math.round(x[t]/mx*54)):0}px"></div>`;
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return `<div class="d-chart"><div class="d-bars">${days.map((x,k)=>{const md=(x.d.getMonth()+1)+'/'+x.d.getDate(), open=t=>`onclick="ioViewDate='${ymd(x.d)}';dashTodayIO('${t}',true)" title="${md} ${t==='in'?'입고':'출고'} ${x[t].toLocaleString()}개"`;
+    return `<div class="c${k===13?' now':''}"><div class="u" ${open('in')}>${bar(x,'in')}</div><div class="w" ${open('out')}>${bar(x,'out')}</div><span>${k===13?'오늘':(13-k)%3===0?md:''}</span></div>`;}).join('')}</div></div>`;
+}
 function rDash(){
   const low=inv.filter(i=>st(i)==='low'&&!isStop(i)).length,med=inv.filter(i=>st(i)==='med'&&!isStop(i)).length;
   const now=new Date(), d0=new Date().setHours(0,0,0,0);
@@ -5155,18 +5192,23 @@ function rDash(){
   const unprinted=orders.map((o,i)=>({o,i})).filter(x=>!x.o.printedAt).sort((a,b)=>b.o.ts-a.o.ts);
   const kpi=(label,val,unit,sub,click,warn)=>`<div class="d-kpi" onclick="${click}"><div class="d-lb">${label}</div><div class="d-num${warn?' d-warn':''}">${val}<span>${unit}</span></div><div class="d-sub">${sub}</div></div>`;
   const head=(t,link,go)=>`<div class="d-head"><div class="card-title">${t}</div>${link?`<span class="d-link" onclick="${go}">${link}</span>`:''}</div>`;
-  const io=(label,from)=>{const a=sum('in',from),b=sum('out',from);return `<tr onclick="go('inhist')"><td>${label}</td><td class="r"><b>${N(a.q)}</b><small>${N(a.n)}건</small></td><td class="r"><b>${N(b.q)}</b><small>${N(b.n)}건</small></td></tr>`;};
+  const io=(label,from)=>{const a=sum('in',from),b=sum('out',from);return `<tr onclick="go('inhist')"><td>${label}</td><td class="r in"><b>${N(a.q)}</b><small>${N(a.n)}건</small></td><td class="r out"><b>${N(b.q)}</b><small>${N(b.n)}건</small></td></tr>`;};
   return `<div class="dash">
   <div class="d-top">
     <div><div class="page-title">대시보드</div><div class="page-sub">${now.toLocaleDateString('ko',{month:'long',day:'numeric',weekday:'long'})} · <span style="cursor:pointer" onclick="go('inv')">전체 품목 ${N(inv.length)}종</span></div></div>
     <div class="d-acts"><button class="btn" onclick="go('io')">입출고 등록</button><button class="btn" onclick="go('order')">발주서 작성</button></div>
   </div>
 
-  <div class="card d-kpis">
-    ${kpi('오늘 입고',N(tIn.q),'개',tIn.k+'종',"dashTodayIO('in')")}
-    ${kpi('오늘 출고',N(tOut.q),'개',tOut.k+'종',"dashTodayIO('out')")}
-    ${kpi('발주 필요 품목',N(low+med),'종','재고 부족',"go('alert')",low+med>0)}
-    ${kpi('미발행 발주서',N(unprinted.length),'건',unprinted.length?'출력 필요':'모두 출력됨',"go('order')",unprinted.length>0)}
+  <div class="d-hero">
+    <div class="card d-flow">
+      <div class="d-side in" onclick="dashTodayIO('in')"><div class="d-tag">${ioArrow('in')}오늘 입고</div><div class="d-big">${N(tIn.q)}</div><div class="d-sub">${tIn.k}종 들어옴</div></div>
+      ${dashFlow()}
+      <div class="d-side out" onclick="dashTodayIO('out')"><div class="d-tag">오늘 출고${ioArrow('out')}</div><div class="d-big">${N(tOut.q)}</div><div class="d-sub">${tOut.k}종 나감</div></div>
+    </div>
+    <div class="d-alerts">
+      ${kpi('발주 필요 품목',N(low+med),'종','재고 부족',"go('alert')",low+med>0)}
+      ${kpi('미발행 발주서',N(unprinted.length),'건',unprinted.length?'출력 필요':'모두 출력됨',"go('order')",unprinted.length>0)}
+    </div>
   </div>
 
   ${unprinted.length?`<div class="card">${head('미발행 발주서 '+unprinted.length+'건','전체 보기',"go('order')")}
@@ -5179,11 +5221,11 @@ function rDash(){
   <div class="d-grid">
     <div class="card" id="dpo-card">${dpoCardInner()}</div>
     <div class="card">${head('최근 입출고','전체 보기',"go('inhist')")}
-      <div class="d-list">${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return `<div onclick="opD('${t.iid}')"><span class="t ${t.type}">${t.type==='in'?'입고':'출고'}</span><span class="g"><b>${it&&it.name?it.name:t.iid}</b> ${it&&it.name?t.iid:''}</span><span>${it&&it.location?it.location:''}</span><b class="q">${N(t.qty)}</b></div>`;}).join('')||'<div>입출고 내역 없음</div>'}</div></div>
+      <div class="d-list">${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return `<div onclick="opD('${t.iid}')">${ioArrow(t.type)}<span class="g"><b>${it&&it.name?it.name:t.iid}</b> ${it&&it.name?t.iid:''}</span><span>${it&&it.location?it.location:''}</span><b class="q ${t.type}">${t.type==='in'?'+':'−'}${N(t.qty)}</b></div>`;}).join('')||'<div>입출고 내역 없음</div>'}</div></div>
   </div>
   <div class="d-grid">
     <div class="card">${head('입출고 합계','이력 조회',"go('inhist')")}
-      <table class="d-tbl"><thead><tr><th></th><th class="r">입고</th><th class="r">출고</th></tr></thead><tbody>${io('오늘',d0)}${io('최근 7일',w0)}${io('이번 달',m0)}</tbody></table></div>
+      <table class="d-tbl"><thead><tr><th></th><th class="r">${ioArrow('in')} 입고</th><th class="r">${ioArrow('out')} 출고</th></tr></thead><tbody>${io('오늘',d0)}${io('최근 7일',w0)}${io('이번 달',m0)}</tbody></table></div>
     <div class="card">${head('공지사항','전체 보기',"go('notice')")}
       <div class="d-list">${notices.slice(0,3).map(n=>`<div onclick="go('notice')"><span class="g" style="${n.done?'text-decoration:line-through;color:var(--text3)':''}"><b>${n.important?'⭐ ':''}${n.title}</b></span><span>${new Date(n.ts).toLocaleDateString('ko',{month:'numeric',day:'numeric'})}</span></div>`).join('')||'<div style="color:var(--text3)">등록된 공지가 없습니다</div>'}</div></div>
   </div>
@@ -7799,10 +7841,10 @@ function rubCardInner(){
   const m=rubMonth(), nav='padding:4px 10px;font-size:12px;background:none;color:var(--text2)';
   const box=(type,title)=>{
     const r=rubCalc(type);
-    return `<div onclick="rubDetail('${type}')" title="누르면 품목별 표를 봅니다"><div class="d-lb">${title}</div>
-      <div class="d-num">${Math.round(r.kg).toLocaleString()}<span>kg</span></div>
+    return `<div onclick="rubDetail('${type}')" title="누르면 품목별 표를 봅니다"><div class="d-tag ${type}">${ioArrow(type)}${title}</div>
+      <div class="d-num ${type}">${Math.round(r.kg).toLocaleString()}<span>kg</span></div>
       <div class="d-sub" style="margin-bottom:12px">${r.kinds}종 ${r.qty.toLocaleString()}개</div>
-      ${r.mats.map(([k,v])=>`<div class="d-mat"><span>${k==='미입력'?'재질 미입력':poEsc(k)}</span><b>${rubKg(v)}</b></div>`).join('')}
+      ${r.mats.map(([k,v])=>`<div class="d-mat"><span>${k==='미입력'?'재질 미입력':poEsc(k)}</span><b>${rubKg(v)}</b><i class="${type}" style="width:${Math.max(1,v/r.mats[0][1]*100)}%"></i></div>`).join('')}
       ${r.none.length?`<div class="d-miss">무게 없음 ${r.none.length}종 (합계에서 빠짐)<br>${rubNoneMats(r.none).map(([k,n])=>poEsc(k)+' '+n).join(' · ')}</div>`:''}
     </div>`;
   };
@@ -7862,7 +7904,7 @@ function dpoEnsure(){
 }
 function dpoSet(mode){dpoMode=mode;dpoOff=0;dpoUpdate();}
 function dpoShift(d){dpoOff=Math.min(0,dpoOff+d);dpoUpdate();}
-function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoCardInner();const pr=document.getElementById('po-recent');if(pr)pr.innerHTML=poRecentInner();const b=document.getElementById('dprod-body');if(b)b.innerHTML=dprodInner();}
+function dpoUpdate(){const c=document.getElementById('dpo-card');if(c)c.innerHTML=dpoCardInner();const pr=document.getElementById('po-recent');if(pr)pr.innerHTML=poRecentInner();const b=document.getElementById('dprod-body');if(b)b.innerHTML=dprodInner();if(prodOpenW&&document.getElementById('prod-open')&&document.getElementById('ov').classList.contains('on'))prodOpen(prodOpenW);}
 // ── 생산 발주 작업 목록(작업자별) + 금형번호별 생산 완료 체크 ──────────────────
 // 기간 안의 발주 전부 + 그 이전 30일 이내 발주(이월, 완료 포함)
 function poWorkList(from,to,withFuture){ // withFuture: 기간 이후(미래 날짜) 발주도 포함 — 대시보드 금일 생산 현황용
@@ -7923,18 +7965,26 @@ function dprodInner(){
   const po=poWorkList(today,today,true);
   // 완료한 항목은 표시하지 않음 (2026-12-29). 완료분은 생산 발주 현황 [완료] 탭에서 확인·취소
   Object.keys(po).forEach(w=>{po[w]=po[w].filter(x=>!x.done);if(!po[w].length)delete po[w];});
-  const workers=[...new Set([...Object.keys(po),...prodAttNames(today,today)])].sort((a,b)=>a.localeCompare(b,'ko'));
-  if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다'}</div>`;
-  return `<div style="max-height:340px;overflow-y:auto">${workers.map((w,i)=>{
-    const l=po[w]||[], at=prodAttOf(w,today,today);
-    return `<div style="${i?'border-top:1px solid var(--border);':''}padding:10px 2px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <span style="font-size:14px;color:var(--text);font-weight:800">${esc(w)} ${prodAttBadges(at,false)}</span>
-        <span style="font-size:12px;color:var(--text3);white-space:nowrap">${l.length?l.length+'건 · '+prodQtySum(l)+'EA':''}</span>
-      </div>
-      ${l.length?`<div style="margin-top:4px">${l.map(x=>prodRow(x)).join('')}</div>`:''}
-    </div>`;
-  }).join('')}</div>`;
+  if(pohData===null)return '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">불러오는 중...</div>';
+  // 전체 생산자를 한 칸씩: 남은 일이 많은 순, 없는 사람은 뒤에 흐리게. 누르면 그 사람 품목 목록(완료 체크 가능)
+  const names=[...new Set([...(WK||[]),...Object.keys(po),...prodAttNames(today,today)])].filter(Boolean)
+    .sort((a,b)=>(po[b]||[]).length-(po[a]||[]).length||a.localeCompare(b,'ko'));
+  if(!names.length)return '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">등록된 생산자가 없습니다</div>';
+  const all=[].concat(...Object.values(po));
+  return `<div class="d-sub" style="margin:-4px 0 12px">남은 생산 <b style="color:var(--text)">${all.length}건</b> · ${prodQtySum(all)}EA</div>
+  <div class="d-prod">${names.map((w,k)=>{const l=po[w]||[];return `<div class="${l.length?'':'idle'}" onclick="prodOpen(this.dataset.w)" data-w="${esc(w)}">
+      <div class="n"><b>${esc(w)}</b><span>${l.length?`<b>${l.length}</b>건`:'-'}</span></div>
+      <div class="m">${l.length?l.map(x=>esc(x.moldNo)).join(', '):'남은 발주 없음'}</div>
+      ${(()=>{const at=prodAttOf(w,today,today);return at.length?`<div>${prodAttBadges(at,false)}</div>`:'';})()}
+    </div>`;}).join('')}</div>`;
+}
+let prodOpenW=''; // 대시보드에서 열어 둔 생산자 창
+function prodOpen(w){
+  const t=poToday(), l=(poWorkList(t,t,true)[w]||[]).filter(x=>!x.done);
+  prodOpenW=w;
+  document.getElementById('mo-title').textContent='👷 '+w+' — 남은 생산 '+l.length+'건';
+  document.getElementById('mb').innerHTML=`<div id="prod-open">${l.length?`<div class="info-box">합계 <strong>${prodQtySum(l)}EA</strong> · 생산이 끝나면 왼쪽 칸을 체크하세요</div>${l.map(x=>prodRow(x)).join('')}`:'<div style="text-align:center;padding:24px;color:var(--text3)">남은 생산 발주가 없습니다</div>'}</div>`;
+  document.getElementById('ov').classList.add('on');
 }
 // 금일 생산 현황 공통 줄: [체크] 금형번호 · 품명 · 발주일 · 수량 (대시보드 카드와 금일 생산현황 메뉴에서 같이 사용)
 function prodQtySum(l){return l.reduce((s,x)=>s+(Number(x.qty)||0),0).toLocaleString();}
