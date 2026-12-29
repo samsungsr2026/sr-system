@@ -324,6 +324,25 @@ input,button,select{font-family:inherit}
 @media (max-width:1540px){.at-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"f o" "c c";grid-template-rows:auto}}
 @media (max-width:900px){.at-g{grid-template-columns:minmax(0,1fr);grid-template-areas:"f" "c" "o"}.at-card{padding:16px}.at-h{padding:18px;gap:16px}.at-m b{font-size:27px}.at-k{margin:0;display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:8px}.at-k div{min-width:0;padding:10px 12px}.at-k b{font-size:19px}}
 
+/* 통계 / 리포트 (2026-12-29) */
+.ih.st{--c:#1a5cff}.st-a{display:flex;gap:8px;flex-wrap:wrap}.st .at-b{white-space:nowrap}
+.st-seg{display:flex;gap:7px;flex-wrap:wrap}.st-seg button{border:1.5px solid #c3cde0;background:#fff;color:var(--text);font-family:inherit;font-size:14px;font-weight:500;padding:9px 16px;border-radius:11px;cursor:pointer;white-space:nowrap}.st-seg button:hover{border-color:#1a5cff}.st-seg .on{background:#1a5cff;border-color:#1a5cff;color:#fff}
+.st-h{color:#fff;border-radius:22px;padding:28px 32px 20px;margin-bottom:20px;background:radial-gradient(560px 300px at 0 0,rgba(45,212,191,.2),transparent 70%),radial-gradient(560px 300px at 100% 0,rgba(255,154,82,.17),transparent 70%),linear-gradient(120deg,#0b1430,#14224c);box-shadow:0 14px 34px rgba(11,20,48,.2)}
+.st-k{display:flex;gap:18px 56px;flex-wrap:wrap;margin-bottom:22px}.st-k div{font-size:13px;color:#a9b6d8}.st-k b{display:block;font-size:40px;font-weight:600;letter-spacing:-.035em;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}.st-k .in b{color:#4fe3c8}.st-k .out b{color:#ffa663}.st-k small{font-size:13px;color:#a9b6d8}
+.st-m{display:flex;height:180px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:32px}
+.st-m>div{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:5px;position:relative;cursor:pointer;border-radius:10px 10px 0 0}.st-m>div:hover{background:rgba(255,255,255,.06)}
+.st-m i{width:14px;max-width:32%;border-radius:5px 5px 0 0;background:linear-gradient(#35e0c2,rgba(53,224,194,.35))}.st-m i+i{background:linear-gradient(#ff9a52,rgba(255,154,82,.35))}.st-m span{position:absolute;top:calc(100% + 9px);left:0;right:0;text-align:center;font-size:12px;color:#a9b6d8;white-space:nowrap}
+.st-lg{margin-left:auto;align-self:flex-start;font-size:13px;color:#c5cfea!important}.st-lg u{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 6px 0 14px;background:#35e0c2}.st-lg u+u{background:#ff9a52}
+.st .at-card{margin-bottom:20px}.st-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.st-2 .at-card{min-width:0}
+.st-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.st-t th{font-size:12px;font-weight:500;color:var(--text3);padding:0 8px 10px;text-align:right;white-space:nowrap}.st-t td{padding:11px 8px;border-top:1px solid #edf0f6;text-align:right;white-space:nowrap}.st-t .l{text-align:left}.st-t .c{text-align:center}.st-t th.c{text-align:center}.st-t small{color:var(--text3);font-size:12px;margin-left:5px}.st-t .i{color:var(--in)}.st-t .o{color:var(--out)}.st-t .sum td{background:#f7f9fd;font-weight:600}
+.st-v{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.st-v>div{background:#f7f9fd;border-radius:14px;padding:15px 17px;cursor:pointer;transition:.15s}.st-v>div:hover{background:#eef3ff;transform:translateY(-2px)}.st-v p{display:flex;align-items:baseline;gap:8px;margin:0 0 9px;font-size:15px;font-weight:500}.st-v p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-v p b{margin-left:auto;font-size:18px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st-v u{display:block;height:6px;border-radius:6px;background:#e3e8f2;overflow:hidden}.st-v u i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#1a5cff,#7aa2ff)}.st-v small{display:block;font-size:12px;color:var(--text3);margin-top:9px}
+.st-i{display:flex;gap:13px;align-items:center;padding:10px 0;border-top:1px solid #edf0f6;cursor:pointer}.st-i:first-of-type{border-top:none}.st-i>em{font-style:normal;width:22px;text-align:center;font-size:15px;font-weight:600;color:var(--text3)}.st-i>div{flex:1;min-width:0}.st-i p{display:flex;gap:10px;margin:0 0 7px;font-size:14px;align-items:baseline}.st-i p b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-i p small{color:var(--text3);font-size:12px;white-space:nowrap}.st-i p span{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.st-i u{display:flex;height:6px;border-radius:6px;background:#eef1f7;overflow:hidden;gap:2px}.st-i u i{background:#19b598}.st-i u i+i{background:#f07a2c}
+@media (max-width:1100px){.st-2{grid-template-columns:minmax(0,1fr);gap:0}}
+@media (max-width:900px){.st-h{padding:20px 18px 14px}.st-k{gap:12px 26px;margin-bottom:16px}.st-k b{font-size:27px}.st-m{height:130px}.st-lg{margin-left:0}.st-lg u:first-child{margin-left:0}.st-v{grid-template-columns:minmax(0,1fr)}.st .at-t{flex-wrap:wrap}}
+
 /* 폼 */
 .fg{margin-bottom:14px}
 .fl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;display:block}
@@ -9592,14 +9611,7 @@ function openVendorStatDetail(vendor, period){
     {v:'m0',l:'이번달'},{v:'m1',l:'지난달'},{v:'m2',l:'2달전'},
     {v:'q0',l:'이번분기'},{v:'q1',l:'지난분기'},{v:'q2',l:'2분기전'},{v:'q3',l:'3분기전'}
   ];
-  const vSafe = vendor.replace(/\\/g,'\\\\').replace(/"/g,'&quot;').replace(/'/g,"\\'");
-  const periodTabs = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px">'
-    + periodLabels.map(function(p){
-        const isOn = p.v===period;
-        return '<button onclick="openVendorStatDetail(\"'+vSafe+'\",\"'+p.v+'\")"'
-          +' style="padding:4px 10px;border-radius:16px;border:1px solid '+(isOn?'var(--blue)':'var(--border)')+';font-size:12px;cursor:pointer;background:'+(isOn?'var(--blue)':'var(--bg3)')+';color:'+(isOn?'#fff':'var(--text2)')+'">'+p.l+'</button>';
-      }).join('')
-    +'</div>';
+  const periodTabs = `<div class="st-seg" style="margin-bottom:14px">${periodLabels.map(p=>`<button class="${p.v===period?'on':''}" data-v="${poEsc(vendor)}" onclick="openVendorStatDetail(this.dataset.v,'${p.v}')">${p.l}</button>`).join('')}</div>`;
 
   let rows='';
   vOrders.forEach(function(o){
@@ -9652,7 +9664,7 @@ function openVendorStatDetail(vendor, period){
     });
   });
   const totCnt=vOrders.length+vTx.length;
-  document.getElementById('mo-title').textContent='🏭 '+vendor+' 납품내역';
+  document.getElementById('mo-title').textContent=vendor+' 납품 내역';
   document.getElementById('mb').innerHTML=
     periodTabs
     +'<div style="font-size:12px;color:var(--text3);margin-bottom:10px">총 '+totCnt+'건'+(vTx.length?' (발주서 '+vOrders.length+' · 출고 내역 '+vTx.length+')':'')+'</div>'
@@ -9674,15 +9686,9 @@ function rVendorStats(){
     {v:'m0',l:'이번달'},{v:'m1',l:'지난달'},{v:'m2',l:'2달전'},{v:'m3',l:'3달전'},
     {v:'q0',l:'이번분기'},{v:'q1',l:'지난분기'},{v:'q2',l:'2분기전'},{v:'q3',l:'3분기전'}
   ];
-  const tabs = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px">'
-    + periodLabels.map(function(p){
-        const isOn = p.v===vendorStatPeriod;
-        return '<button data-vp="'+p.v+'" onclick="vendorStatPeriod=this.dataset.vp;var box=document.getElementById(&quot;vendor-stat-body&quot;);if(box)box.innerHTML=rVendorStatBody();"'
-          +' style="padding:4px 10px;border-radius:16px;border:1px solid '+(isOn?'var(--blue)':'var(--border)')+';font-size:12px;cursor:pointer;background:'+(isOn?'var(--blue)':'var(--bg3)')+';color:'+(isOn?'#fff':'var(--text2)')+'">'+p.l+'</button>';
-      }).join('')
-    +'</div>';
-
-  return tabs + '<div id="vendor-stat-body">' + rVendorStatBody() + '</div>';
+  return `<div class="st-seg" style="margin-bottom:16px">${periodLabels.map(p=>`<button data-vp="${p.v}" class="${p.v===vendorStatPeriod?'on':''}" onclick="vendorStatPeriod=this.dataset.vp;this.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this));vendorStatRefresh()">${p.l}</button>`).join('')}</div><div id="vendor-stat-body">${rVendorStatBody()}</div>`;
+}
+function vendorStatRefresh(){const box=document.getElementById('vendor-stat-body');if(box)box.innerHTML=rVendorStatBody();
 }
 
 function rVendorStatBody(){
@@ -9718,220 +9724,49 @@ function rVendorStatBody(){
   });
   const vlist=Object.entries(vmap).sort(function(a,b){return b[1].cnt-a[1].cnt;});
   const maxCnt=vlist.length?vlist[0][1].cnt:1;
-  let rows='';
-  vlist.forEach(function(entry){
-    const v=entry[0], d=entry[1];
-    const pct=Math.round(d.cnt/maxCnt*100);
-    const tot=Math.round(d.cnt/(filtered.length+txCnt)*100);
-    const venc=v.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
-    rows+='<tr style="cursor:pointer" onclick="openVendorStatDetail(&quot;'+venc+'&quot;,&quot;'+vendorStatPeriod+'&quot;)">'
-      +'<td style="font-weight:700;color:var(--blue)">'+v+' <span style="font-size:11px;color:var(--text3)">▶</span></td>'
-      +'<td style="font-family:monospace;font-weight:700;color:var(--blue);text-align:center">'+d.cnt+'건</td>'
-      +'<td style="min-width:120px"><div style="display:flex;align-items:center;gap:8px">'
-      +'<div style="flex:1;background:var(--bg3);border-radius:4px;height:8px;overflow:hidden">'
-      +'<div style="height:8px;border-radius:4px;background:var(--blue);width:'+pct+'%"></div></div>'
-      +'<span style="font-size:11px;color:var(--text3)">'+tot+'%</span></div></td>'
-      +'<td style="font-family:monospace;text-align:center;color:var(--text2)">'+d.items+'종</td>'
-      +'<td style="text-align:center">'+(d.appliedCnt>0?'<span class="badge bg">'+d.appliedCnt+'건</span>':'<span class="badge bgr">-</span>')+'</td>'
-      +'<td style="color:var(--text3);font-size:12px">'+d.lastDate+'</td>'
-      +'</tr>';
-  });
-  return '<div style="overflow-x:auto"><table class="tbl" style="min-width:600px">'
-    +'<thead><tr><th>업체명 (클릭시 상세)</th><th>발주건수</th><th>납품비중</th><th>총품목수</th><th>반영완료</th><th>최근발주일</th></tr></thead>'
-    +'<tbody>'+rows+'</tbody></table></div>';
+  const all=filtered.length+txCnt, show=statsVendorAll?vlist:vlist.slice(0,12);
+  return `<div class="st-v">${show.map(([v,d])=>{const tot=d.cnt/all*100;return `<div data-v="${poEsc(v)}" onclick="openVendorStatDetail(this.dataset.v,vendorStatPeriod)" title="누르면 납품 내역"><p><span>${poEsc(v)}</span><b>${d.cnt.toLocaleString()}건</b></p><u><i style="width:${Math.max(1.5,d.cnt/maxCnt*100).toFixed(1)}%"></i></u><small>${tot<1?'1% 미만':Math.round(tot)+'%'} · 품목 ${d.items.toLocaleString()}개 · 최근 ${d.lastDate}${d.appliedCnt<d.cnt?` · <span style="color:var(--red)">재고 미반영 ${d.cnt-d.appliedCnt}건</span>`:''}</small></div>`;}).join('')}</div>
+  ${vlist.length>12?`<button class="ih-more" style="margin:18px auto 0" onclick="statsVendorAll=!statsVendorAll;vendorStatRefresh()">${statsVendorAll?'12곳만 보기':'업체 모두 보기 ('+vlist.length+'곳)'}</button>`:''}`;
 }
 
+// 월 막대를 누르면 그 달 입출고 이력으로
+function statsGoMonth(k){inHistQ='';inHistCo='';inHistEtc='';inHistG='d';inHistG0='';inHistFrom=k+'-01';inHistTo=inHistMonthEnd(k);go('inhist');}
+let statsVendorAll=false;
 function rStats(){
-  const now = new Date();
-
-  // 월별 데이터 계산
-  const months = [];
-  for(let i = parseInt(statsRange)-1; i >= 0; i--){
-    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-    months.push({
-      key: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,
-      label: `${d.getMonth()+1}월`,
-      inQty: 0, outQty: 0, inCnt: 0, outCnt: 0
-    });
-  }
-
-  txs.forEach(t => {
-    const d = new Date(t.ts);
-    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    const m = months.find(x => x.key === key);
-    if(!m) return;
-    if(t.type === 'in'){ m.inQty += t.qty; m.inCnt++; }
-    else { m.outQty += t.qty; m.outCnt++; }
+  const now=new Date(), N=n=>(Number(n)||0).toLocaleString(), byId={};inv.forEach(i=>{byId[i.id]=i;});
+  const months=[];
+  for(let i=parseInt(statsRange)-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:attYm(d),y:d.getFullYear(),m:d.getMonth()+1,iq:0,oq:0,ic:0,oc:0});}
+  const mBy={};months.forEach(m=>{mBy[m.key]=m;});
+  const items={}, wks={};
+  txs.forEach(t=>{ // 입고·출고만 집계 (재고조사 recon 기록은 입출고가 아니므로 제외)
+    if(t.type!=='in'&&t.type!=='out')return;
+    const m=mBy[attYm(new Date(t.ts))];if(!m)return;
+    const q=Number(t.qty)||0, a=t.type==='in', w=t.w||'미지정';
+    const it=items[t.iid]=items[t.iid]||{iq:0,oq:0}, wk=wks[w]=wks[w]||{iq:0,oq:0,n:0};
+    if(a){m.iq+=q;m.ic++;it.iq+=q;wk.iq+=q;}else{m.oq+=q;m.oc++;it.oq+=q;wk.oq+=q;}
+    wk.n++;
   });
-
-  const maxQty = Math.max(...months.map(m => Math.max(m.inQty, m.outQty)), 1);
-
-  // 전체 통계
-  const totalIn  = txs.filter(t=>t.type==='in').reduce((s,t)=>s+t.qty,0);
-  const totalOut = txs.filter(t=>t.type==='out').reduce((s,t)=>s+t.qty,0);
-  const totalInCnt  = txs.filter(t=>t.type==='in').length;
-  const totalOutCnt = txs.filter(t=>t.type==='out').length;
-
-  // 품목별 입출고 Top10
-  const itemMap = {};
-  txs.forEach(t => {
-    if(!itemMap[t.iid]) itemMap[t.iid] = {inQty:0, outQty:0, inCnt:0, outCnt:0};
-    if(t.type==='in'){ itemMap[t.iid].inQty+=t.qty; itemMap[t.iid].inCnt++; }
-    else { itemMap[t.iid].outQty+=t.qty; itemMap[t.iid].outCnt++; }
-  });
-  const topItems = Object.entries(itemMap)
-    .map(([id,d]) => ({id, ...d, total:d.inQty+d.outQty, name:(inv.find(i=>i.id===id)||{name:id}).name}))
-    .sort((a,b) => b.total-a.total).slice(0,10);
-
-  // 담당자별 통계
-  const workerMap = {};
-  txs.forEach(t => {
-    const w = t.w||'미지정';
-    if(!workerMap[w]) workerMap[w] = {inQty:0, outQty:0, cnt:0};
-    if(t.type==='in') workerMap[w].inQty+=t.qty;
-    else workerMap[w].outQty+=t.qty;
-    workerMap[w].cnt++;
-  });
-  const workerList = Object.entries(workerMap).sort((a,b)=>b[1].cnt-a[1].cnt);
-
-  return `
-  <div class="page-title">통계 / 리포트</div>
-  <div class="page-sub">입출고 현황 분석</div>
-
-  <!-- 요약 카드 -->
-  <div class="stat-row" style="margin-bottom:20px">
-    <div class="stat-card" style="border-color:rgba(13,158,114,.3)">
-      <div class="stat-icon" style="background:var(--green-bg)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
-      </div>
-      <div class="stat-val" style="color:var(--green)">${totalIn.toLocaleString()}</div>
-      <div class="stat-label">총 입고 수량 (${totalInCnt}건)</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(192,120,0,.3)">
-      <div class="stat-icon" style="background:var(--amber-bg)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/></svg>
-      </div>
-      <div class="stat-val" style="color:var(--amber)">${totalOut.toLocaleString()}</div>
-      <div class="stat-label">총 출고 수량 (${totalOutCnt}건)</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(26,107,255,.3)">
-      <div class="stat-icon" style="background:var(--blue-bg)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      </div>
-      <div class="stat-val" style="color:var(--blue)">${(totalIn-totalOut).toLocaleString()}</div>
-      <div class="stat-label">순 재고 증감</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(109,79,207,.3)">
-      <div class="stat-icon" style="background:var(--purple-bg)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-      </div>
-      <div class="stat-val" style="color:var(--purple)">${txs.length.toLocaleString()}</div>
-      <div class="stat-label">전체 거래 건수</div>
-    </div>
+  const S=k=>months.reduce((x,m)=>x+m[k],0), I=S('iq'), O=S('oq'), mx=Math.max(1,...months.map(m=>Math.max(m.iq,m.oq)));
+  const sg=v=>(v>0?'+':v<0?'−':'')+N(Math.abs(v)), rl='최근 '+statsRange+'개월';
+  const top=Object.entries(items).map(([id,d])=>({id,...d,t:d.iq+d.oq})).sort((a,b)=>b.t-a.t).slice(0,10), tm=top.length?top[0].t||1:1;
+  const wl=Object.entries(wks).sort((a,b)=>b[1].n-a[1].n);
+  const none='<div style="text-align:center;padding:30px;color:var(--text3)">내역이 없습니다</div>';
+  return `<div class="ih st">
+  <div class="ih-top"><div><div class="page-title">통계 / 리포트</div><div class="page-sub">입출고, 업체 납품, 근태를 한곳에서 봅니다</div></div>
+    <div class="st-a"><button class="at-b" onclick="dlStatsCSV()">입출고 내역 받기 (CSV)</button><button class="at-b" onclick="printStatsReport()">리포트 출력 (A4)</button></div></div>
+  <div class="ih-u">월별 입출고<span class="st-seg">${['3','6','12'].map(n=>`<button class="${statsRange===n?'on':''}" onclick="statsRange='${n}';render()">${n}개월</button>`).join('')}</span></div>
+  <div class="st-h">
+    <div class="st-k"><div class="in">${rl} 입고<b>${N(I)}</b><small>${N(S('ic'))}건</small></div><div class="out">${rl} 출고<b>${N(O)}</b><small>${N(S('oc'))}건</small></div><div>입고 − 출고<b>${sg(I-O)}</b><small>${I>=O?'들어온 것이 더 많음':'나간 것이 더 많음'}</small></div><div class="st-lg"><u></u>입고<u style="background:#ff9a52"></u>출고</div></div>
+    <div class="st-m">${months.map(m=>`<div onclick="statsGoMonth('${m.key}')" title="${m.y}년 ${m.m}월 · 입고 ${N(m.iq)} · 출고 ${N(m.oq)} (누르면 이력 보기)"><i style="height:${(m.iq/mx*100).toFixed(1)}%"></i><i style="height:${(m.oq/mx*100).toFixed(1)}%"></i><span>${m.m}월</span></div>`).join('')}</div>
   </div>
-
-  <!-- 월별 추이 차트 -->
-  <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="card-title" style="margin-bottom:0">📈 월별 입출고 추이</div>
-      <div class="ftabs" style="margin-bottom:0">
-        ${['3','6','12'].map(n=>`<div class="ftab${statsRange===n?' on':''}" onclick="statsRange='${n}';render()">최근 ${n}개월</div>`).join('')}
-      </div>
-    </div>
-    <!-- 막대 차트 -->
-    <div style="display:flex;align-items:flex-end;gap:6px;height:160px;padding:0 8px;margin-bottom:8px">
-      ${months.map(m => `
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end">
-          <div style="width:100%;display:flex;gap:2px;align-items:flex-end;height:140px;justify-content:center">
-            <div title="입고 ${m.inQty}" style="flex:1;background:var(--green);border-radius:3px 3px 0 0;height:${Math.round(m.inQty/maxQty*130)+2}px;min-height:2px;transition:height .3s"></div>
-            <div title="출고 ${m.outQty}" style="flex:1;background:var(--amber);border-radius:3px 3px 0 0;height:${Math.round(m.outQty/maxQty*130)+2}px;min-height:2px;transition:height .3s"></div>
-          </div>
-          <div style="font-size:11px;color:var(--text3);white-space:nowrap">${m.label}</div>
-        </div>`).join('')}
-    </div>
-    <div style="display:flex;gap:16px;font-size:12px;justify-content:center">
-      <span style="color:var(--green)">■ 입고</span>
-      <span style="color:var(--amber)">■ 출고</span>
-    </div>
-    <!-- 월별 수치 테이블 -->
-    <div style="overflow-x:auto;margin-top:14px">
-      <table class="tbl" style="min-width:400px">
-        <thead><tr>
-          <th>월</th><th>입고 수량</th><th>입고 건수</th><th>출고 수량</th><th>출고 건수</th><th>순증감</th>
-        </tr></thead>
-        <tbody>
-          ${months.map(m=>`<tr>
-            <td style="font-weight:600">${m.key}</td>
-            <td style="color:var(--green);font-family:monospace;font-weight:700">+${m.inQty.toLocaleString()}</td>
-            <td style="color:var(--text3);font-family:monospace">${m.inCnt}건</td>
-            <td style="color:var(--amber);font-family:monospace;font-weight:700">-${m.outQty.toLocaleString()}</td>
-            <td style="color:var(--text3);font-family:monospace">${m.outCnt}건</td>
-            <td style="font-family:monospace;font-weight:700;color:${m.inQty-m.outQty>=0?'var(--green)':'var(--red)'}">${m.inQty-m.outQty>=0?'+':''}${(m.inQty-m.outQty).toLocaleString()}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
+  <div class="at-card"><div class="at-t"><span>월별 숫자</span></div><div style="overflow-x:auto"><table class="st-t">
+    <thead><tr><th class="l">월</th><th>입고</th><th>출고</th><th>차이</th></tr></thead><tbody>${months.slice().reverse().map(m=>`<tr style="cursor:pointer" onclick="statsGoMonth('${m.key}')"><td class="l">${m.y}년 ${m.m}월</td><td class="i">${N(m.iq)}<small>${N(m.ic)}건</small></td><td class="o">${N(m.oq)}<small>${N(m.oc)}건</small></td><td style="${m.iq<m.oq?'color:var(--red)':''}">${sg(m.iq-m.oq)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="at-card"><div class="at-t"><span>업체별 납품</span><small>발주서와 볼보 엑셀 출고 기준</small></div>${rVendorStats()}</div>
+  <div class="st-2">
+    <div class="at-card"><div class="at-t"><span>많이 움직인 제품</span><small>${rl}</small></div>${!top.length?none:top.map((d,i)=>`<div class="st-i" onclick="opD('${d.id}')"><em>${i+1}</em><div><p><b>${poEsc(byId[d.id]&&byId[d.id].name||d.id)}</b><small>${poEsc(d.id)}</small><span><span style="color:var(--in)">${N(d.iq)}</span> / <span style="color:var(--out)">${N(d.oq)}</span></span></p><u><i style="width:${(d.iq/tm*100).toFixed(1)}%"></i><i style="width:${(d.oq/tm*100).toFixed(1)}%"></i></u></div></div>`).join('')}</div>
+    <div class="at-card"><div class="at-t"><span>담당자별 처리</span><small>${rl}</small></div>${!wl.length?none:`<div style="overflow-x:auto"><table class="st-t"><thead><tr><th class="l">담당자</th><th>입고</th><th>출고</th><th>건수</th></tr></thead><tbody>${wl.map(([w,d])=>`<tr><td class="l">${poEsc(w)}</td><td class="i">${d.iq?N(d.iq):'-'}</td><td class="o">${d.oq?N(d.oq):'-'}</td><td>${N(d.n)}</td></tr>`).join('')}</tbody></table></div>`}</div>
   </div>
-
-  <!-- 업체별 납품현황 -->
-  <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div class="card-title" style="margin-bottom:0">🏭 업체별 납품현황</div>
-      <div style="font-size:12px;color:var(--text3)">발주서 + 볼보 엑셀 등 출고 내역 기준</div>
-    </div>
-    ${rVendorStats()}
-  </div>
-
-  <!-- 사람별 근태 현황 -->
-  <div class="card" style="margin-bottom:16px">
-    ${rStatsAttendance()}
-  </div>
-
-  <div class="grid2">
-    <!-- 품목별 입출고 Top10 -->
-    <div class="card">
-      <div class="card-title">🏆 품목별 입출고 Top 10</div>
-      ${!topItems.length?'<div style="text-align:center;padding:20px;color:var(--text3)">데이터 없음</div>':''}
-      ${topItems.map((it,i)=>{
-        const maxT = topItems[0].total||1;
-        return`<div style="margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
-            <span><span style="color:var(--text3);margin-right:6px">${i+1}</span><strong>${it.name}</strong></span>
-            <span style="font-family:monospace;font-size:12px"><span style="color:var(--green)">+${it.inQty}</span> / <span style="color:var(--amber)">-${it.outQty}</span></span>
-          </div>
-          <div style="background:var(--bg3);border-radius:4px;height:6px;overflow:hidden">
-            <div style="height:6px;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--blue));width:${Math.round(it.total/maxT*100)}%"></div>
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-
-    <!-- 담당자별 통계 + 출력 버튼 -->
-    <div>
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-title">👤 담당자별 처리 현황</div>
-        ${!workerList.length?'<div style="text-align:center;padding:20px;color:var(--text3)">데이터 없음</div>':''}
-        <table class="tbl">
-          <thead><tr><th>담당자</th><th>입고</th><th>출고</th><th>총건수</th></tr></thead>
-          <tbody>
-            ${workerList.map(([w,d])=>`<tr>
-              <td style="font-weight:600">${w}</td>
-              <td style="color:var(--green);font-family:monospace">+${d.inQty.toLocaleString()}</td>
-              <td style="color:var(--amber);font-family:monospace">-${d.outQty.toLocaleString()}</td>
-              <td style="font-family:monospace;font-weight:700">${d.cnt}건</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-      <div class="card">
-        <div class="card-title">📄 리포트 출력</div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn bbl btn-full" onclick="printStatsReport()">🖨️ 전체 리포트 출력 (A4)</button>
-          <button class="btn bbg btn-full" onclick="dlStatsCSV()">📄 입출고 내역 CSV 저장</button>
-        </div>
-      </div>
-    </div>
-  </div>`;
+  <div class="at-card">${rStatsAttendance()}</div></div>`;
 }
 
 // ── 통계 > 사람별 근태 현황 (근태신청 데이터 기준, 거부 건 제외 · 승인대기 포함) ──
@@ -9984,19 +9819,12 @@ function rStatsAttendance(){
   const ySet=new Set([...mSet].map(m=>m.slice(0,4)));
   const months=[...mSet].sort().reverse(), years=[...ySet].sort().reverse();
   const opt=(v,l)=>`<option value="${v}" ${statsAttPeriod===v?'selected':''}>${l}</option>`;
-  const sel=`<select class="fi" style="width:auto;flex:0 0 auto" onchange="statsAttPeriod=this.value;render()">
+  const sel=`<select class="fi" style="width:auto;padding:9px 13px;font-size:14px;background:#f5f7fb;border-color:transparent;border-radius:11px" onchange="statsAttPeriod=this.value;render()">
     <optgroup label="월별">${months.map(m=>opt(m,statsAttPeriodLabel(m))).join('')}</optgroup>
     <optgroup label="연도별">${years.map(y=>opt(y,y+'년 전체')).join('')}</optgroup>
     ${opt('all','전체 기간')}
   </select>`;
-  const head=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-    <div class="card-title" style="margin-bottom:0">🗓️ 사람별 근태 현황</div>
-    <span style="font-size:12px;color:var(--text3)">근태신청 기준 · 승인대기 포함 · 거부 제외</span>
-    <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      ${sel}
-      <button class="btn bbg" onclick="dlStatsAttendanceXlsx()">📥 엑셀 다운로드</button>
-    </div>
-  </div>`;
+  const head=`<div class="at-t"><span>사람별 근태</span><small>승인 대기 포함, 거부 제외</small><div style="display:flex;gap:8px;align-items:center">${sel}<button class="at-b" onclick="dlStatsAttendanceXlsx()">엑셀 받기</button></div></div>`;
   const list=statsAttList();
   if(!list.length)return head+`<div style="text-align:center;padding:20px;color:var(--text3)">${statsAttPeriodLabel(statsAttPeriod)} 근태 내역 없음</div>`;
   const {cols,hourTypes,by,tot,names}=statsAttAgg(list);
@@ -10011,31 +9839,10 @@ function rStatsAttendance(){
     }
     return o.cnt[c]+'건';
   };
-  const cell=v=>v?v:'<span style="color:var(--text3)">-</span>';
-  const th='padding:7px 8px;font-size:12px;font-weight:700;color:var(--text2);background:var(--bg3);border-bottom:1px solid var(--border);text-align:center;white-space:nowrap';
-  const td='padding:7px 8px;font-size:13px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap';
-  const row=(label,o,isTot)=>`<tr${isTot?' style="background:var(--blue-bg)"':''}>
-    <td style="${td};text-align:left;font-weight:${isTot?700:600}">${label}</td>
-    ${cols.map(c=>`<td style="${td}${isTot?';font-weight:700':''}">${cell(val(o,c))}</td>`).join('')}
-    <td style="${td};color:var(--purple)${isTot?';font-weight:700':''}">${cell(o.잔업?r1(o.잔업)+'h':0)}</td>
-    <td style="${td};color:var(--green)${isTot?';font-weight:700':''}">${cell(o.특근?r1(o.특근)+'h':0)}</td>
-    <td style="${td};font-weight:700">${o.total}건${o.pend?`<span style="font-size:10px;color:var(--amber)"> (대기 ${o.pend})</span>`:''}</td>
-  </tr>`;
-  return head+`<div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;min-width:640px">
-      <thead><tr>
-        <th style="${th};text-align:left">이름</th>
-        ${cols.map(c=>`<th style="${th}">${c}</th>`).join('')}
-        <th style="${th};color:var(--purple)">잔업</th>
-        <th style="${th};color:var(--green)">특근</th>
-        <th style="${th}">신청 건수</th>
-      </tr></thead>
-      <tbody>
-        ${names.map(n=>row(n,by[n],false)).join('')}
-        ${row('합계 ('+names.length+'명)',tot,true)}
-      </tbody>
-    </table>
-  </div>`;
+  const cell=v=>v?v:'<span style="color:var(--border2)">-</span>', use=cols.filter(c=>tot.cnt[c]);
+  const row=(label,o,cls)=>`<tr class="${cls}"><td class="l">${label}</td>${use.map(c=>`<td class="c">${cell(val(o,c))}</td>`).join('')}${['잔업','특근'].filter(k=>tot[k]).map(k=>`<td class="c">${cell(o[k]?r1(o[k])+'h':0)}</td>`).join('')}<td class="c">${o.total}건${o.pend?`<small style="color:var(--out)">대기 ${o.pend}</small>`:''}</td></tr>`;
+  const hd=c=>`<th class="c"><span class="at-dot" style="background:hsl(${attHue(c)} 68% 55%);margin-left:0"></span>${c}</th>`;
+  return head+`<div style="overflow-x:auto"><table class="st-t" style="min-width:640px"><thead><tr><th class="l">이름</th>${use.map(hd).join('')}${['잔업','특근'].filter(k=>tot[k]).map(hd).join('')}<th class="c">신청</th></tr></thead><tbody>${names.map(n=>row(poEsc(n),by[n],'')).join('')}${row('합계 '+names.length+'명',tot,'sum')}</tbody></table></div>`;
 }
 function dlStatsAttendanceXlsx(){
   if(typeof XLSX==='undefined'){tst('엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요');return;}
@@ -10079,7 +9886,7 @@ function dlStatsCSV(){
   const B='\uFEFF';
   const rows=txs.map(t=>{
     const it=inv.find(i=>i.id===t.iid)||{name:t.iid,unit:''};
-    return `${new Date(t.ts).toLocaleString('ko')},"${t.type==='in'?'입고':'출고'}","${it.name}",${t.qty},"${it.unit}","${t.w||''}","${t.memo||''}"`;
+    return `${new Date(t.ts).toLocaleString('ko')},"${t.type==='in'?'입고':t.type==='out'?'출고':'재고조사'}","${it.name}",${t.qty},"${it.unit}","${t.w||''}","${t.memo||''}"`;
   });
   const csv=B+'일시,구분,품목명,수량,단위,담당자,메모\n'+rows.join('\n');
   const a=document.createElement('a');
@@ -10097,6 +9904,7 @@ function printStatsReport(){
     months.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,inQty:0,outQty:0,inCnt:0,outCnt:0});
   }
   txs.forEach(t=>{
+    if(t.type!=='in'&&t.type!=='out')return; // 재고조사 기록 제외
     const d=new Date(t.ts);
     const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     const m=months.find(x=>x.key===key);
@@ -10109,6 +9917,7 @@ function printStatsReport(){
 
   const itemMap={};
   txs.forEach(t=>{
+    if(t.type!=='in'&&t.type!=='out')return; // 재고조사 기록 제외
     if(!itemMap[t.iid])itemMap[t.iid]={inQty:0,outQty:0};
     if(t.type==='in')itemMap[t.iid].inQty+=t.qty;
     else itemMap[t.iid].outQty+=t.qty;
@@ -10147,7 +9956,7 @@ tr:nth-child(even) td{background:#f8f9ff;-webkit-print-color-adjust:exact;print-
   <div class="sc"><div class="val" style="color:#0d9e72">+${totalIn.toLocaleString()}</div><div class="lbl">총 입고 수량</div></div>
   <div class="sc"><div class="val" style="color:#c07800">-${totalOut.toLocaleString()}</div><div class="lbl">총 출고 수량</div></div>
   <div class="sc"><div class="val" style="color:#1a6bff">${(totalIn-totalOut).toLocaleString()}</div><div class="lbl">순 재고 증감</div></div>
-  <div class="sc"><div class="val" style="color:#6d4fcf">${txs.length}</div><div class="lbl">전체 거래 건수</div></div>
+  <div class="sc"><div class="val" style="color:#6d4fcf">${txs.filter(t=>t.type==='in'||t.type==='out').length.toLocaleString()}</div><div class="lbl">입출고 건수</div></div>
 </div>
 <div class="sec">월별 입출고 현황 (최근 6개월)</div>
 <table>
