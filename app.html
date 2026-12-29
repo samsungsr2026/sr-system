@@ -7410,19 +7410,19 @@ function poSelHtml(){
     <button class="btn" id="po-confirm-btn" style="background:var(--green);color:#fff;padding:12px 26px;font-size:15px;font-weight:800;margin-left:8px" onclick="poConfirm()">✅ 발주 확인 (태그 없이)</button>
   </div>`;
 }
-// 출하 경고(직전달 출하량이 그 전달의 50% 이하) 품목은 발주 전에 한 번 더 확인 — [확인했습니다]를 눌러야 진행 (2026-12-29)
+// 출하 경고(지난달 출하량이 그 앞 3개월 평균의 50% 이하) 품목은 발주 전에 한 번 더 확인 — [확인했습니다]를 눌러야 진행 (2026-12-29)
 let _poWarnGo=null;
 function poWarnAsk(it,q,go){
   const x=shipWarnList().find(w=>w.iid===it.id);
   if(!x)return false;
-  const m=shipStats().months, row=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--bg3);font-size:15px"><span style="color:var(--text2)">${l}</span><b style="color:${c||'var(--text)'}">${v}</b></div>`;
+  const m=shipWarnBase(), row=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--bg3);font-size:15px"><span style="color:var(--text2)">${l}</span><b style="color:${c||'var(--text)'}">${v}</b></div>`;
   _poWarnGo=go;
   document.getElementById('mo-title').textContent='⚠️ 출하 경고 품목입니다';
   document.getElementById('mb').innerHTML=`<div id="po-warn">
     <div style="background:var(--red-bg);color:var(--red);border-radius:10px;padding:14px 16px;font-size:15px;font-weight:700;line-height:1.6;margin-bottom:12px">출하가 크게 줄어든 품목입니다.<br>생산 발주를 낼지 한 번 더 확인하세요.</div>
     ${row('품목',poEsc(it.id)+(it.name?' · '+poEsc(it.name):''))}
-    ${row(m[1].label+' 출하',x.prev.toLocaleString()+'EA')}
-    ${row(m[2].label+' 출하',x.last.toLocaleString()+'EA ('+x.rate+'%)','var(--red)')}
+    ${row(m.label+' 출하',x.prev.toLocaleString()+'EA')}
+    ${row(m.last+' 출하',x.last.toLocaleString()+'EA ('+x.rate+'%)','var(--red)')}
     ${row('현재 재고',(Number(it.qty)||0).toLocaleString()+'EA')}
     ${row('이번 발주수량',q.toLocaleString()+'EA','var(--blue)')}
     <div style="display:flex;gap:8px;margin-top:18px">
@@ -7759,22 +7759,31 @@ function shipStats(){
   return _shipCache;
 }
 function shipOf(iid){const b=shipStats().by[iid];return b||[0,0,0];}
-// 출하 경고: 직전달 출하량이 그 전달의 50% 이하로 떨어진 품목 (그 전달 출하가 있던 품목만)
+// 출하 경고 (2026-12-29 3개월 기준으로 변경): 지난달 출하량이 그 앞 3개월 평균의 50% 이하인 품목 (예: 12월이면 11월 vs 8~10월 평균)
+let _shipPre={key:'',by:{}};
+function shipWarnBase(){ // 앞 3개월 중 첫 달(shipStats에 없는 4개월 전) 출하량과 표시용 이름
+  const st_=shipStats(), n=new Date(), d=new Date(n.getFullYear(),n.getMonth()-4,1), hi=st_.months[0].from;
+  if(_shipPre.key!==st_.key){
+    const by={};(txs||[]).forEach(t=>{if(t.type==='out'&&t.ts>=d.getTime()&&t.ts<hi)by[t.iid]=(by[t.iid]||0)+(Number(t.qty)||0);});
+    _shipPre={key:st_.key,by};
+  }
+  return {by:_shipPre.by,label:(d.getMonth()+1)+'~'+st_.months[1].label+' 평균',last:st_.months[2].label};
+}
 function shipWarnList(){
-  const st_=shipStats();
-  return Object.keys(st_.by).map(iid=>{const b=st_.by[iid];return {iid,prev:b[1],last:b[2]};})
+  const st_=shipStats(), pre=shipWarnBase().by;
+  return [...new Set([...Object.keys(st_.by),...Object.keys(pre)])].map(iid=>{const b=st_.by[iid]||[0,0,0];return {iid,prev:((pre[iid]||0)+b[0]+b[1])/3,last:b[2]};})
     .filter(x=>x.prev>0&&x.last<=x.prev*0.5)
-    .map(x=>{const it=inv.find(i=>i.id===x.iid);return Object.assign(x,{name:it?it.name:'',loc:it?(it.location||''):'',unit:it?it.unit:'EA',rate:Math.round(x.last/x.prev*100)});})
+    .map(x=>{const it=inv.find(i=>i.id===x.iid);return Object.assign(x,{name:it?it.name:'',loc:it?(it.location||''):'',unit:it?it.unit:'EA',rate:Math.round(x.last/x.prev*100),prev:Math.round(x.prev)});})
     .sort((a,b)=>(b.prev-b.last)-(a.prev-a.last));
 }
 function shipWarnHtml(l){
-  const m=shipStats().months;
+  const m=shipWarnBase();
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
       <div class="card-title" style="margin-bottom:0;color:var(--red)">⚠️ 출하 경고 <span style="font-size:12px;font-weight:600">(${l.length}품목)</span></div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">${dpoLongBtn()}<button class="btn" style="padding:4px 10px;font-size:12px;background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3)" onclick="go('alert')">재고 알림 →</button></div></div>
-    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">${m[2].label} 출하량이 ${m[1].label} 대비 50% 이하로 줄어든 품목입니다</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">${m.last} 출하량이 ${m.label}의 절반 이하로 줄어든 품목입니다</div>
     <div style="max-height:260px;overflow-y:auto"><table class="tbl">
-      <thead><tr><th>금형번호</th><th>품명</th><th>위치</th><th style="text-align:right">${m[1].label}</th><th style="text-align:right">${m[2].label}</th><th style="text-align:right">비율</th></tr></thead>
+      <thead><tr><th>금형번호</th><th>품명</th><th>위치</th><th style="text-align:right">${m.label}</th><th style="text-align:right">${m.last}</th><th style="text-align:right">비율</th></tr></thead>
       <tbody>${l.map(x=>`<tr onclick="opD('${poEsc(x.iid)}')">
         <td style="font-family:monospace;font-weight:700;color:var(--blue)">${poEsc(x.iid)}</td>
         <td style="color:var(--text2);font-size:12px">${poEsc(x.name)}</td>
