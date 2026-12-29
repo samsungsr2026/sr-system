@@ -8024,26 +8024,38 @@ function dprodInner(){
   const esc=poEsc;
   const today=poToday();
   const po=poWorkList(today,today,true);
-  // 완료한 날부터 3일까지만 표시하고 그 뒤에는 숨김 (예: 25일 완료 → 28일까지 보이고 29일부터 숨김). 지난 완료분은 생산 발주 현황 [완료] 탭에서 확인
-  const dl=new Date();dl.setHours(0,0,0,0);dl.setDate(dl.getDate()-3);
-  Object.keys(po).forEach(w=>{po[w]=po[w].filter(x=>!x.done||!x.done.ts||x.done.ts>=dl.getTime());if(!po[w].length)delete po[w];});
+  // 완료한 항목은 표시하지 않음 (2026-12-29). 완료분은 생산 발주 현황 [완료] 탭에서 확인·취소
+  Object.keys(po).forEach(w=>{po[w]=po[w].filter(x=>!x.done);if(!po[w].length)delete po[w];});
   const workers=[...new Set([...Object.keys(po),...prodAttNames(today,today)])].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!workers.length)return `<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">${pohData===null?'불러오는 중...':'오늘 생산 현황이 없습니다'}</div>`;
-  return `<div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto">${workers.map(w=>{
+  return `<div style="max-height:340px;overflow-y:auto">${workers.map((w,i)=>{
     const l=po[w]||[], at=prodAttOf(w,today,today);
-    const dn=l.filter(x=>x.done).length;
-    return `<div style="background:var(--bg3);border-radius:10px;padding:12px 14px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:${l.length?8:0}px;gap:8px">
-        <span style="font-size:13px;color:var(--text);font-weight:700">${esc(w)} ${prodAttBadges(at,false)}</span>
-        <span style="font-size:11px;color:var(--text3);white-space:nowrap">${l.length?'완료 '+dn+'/'+l.length:''}</span>
+    return `<div style="${i?'border-top:1px solid var(--border);':''}padding:10px 2px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span style="font-size:14px;color:var(--text);font-weight:800">${esc(w)} ${prodAttBadges(at,false)}</span>
+        <span style="font-size:12px;color:var(--text3);white-space:nowrap">${l.length?l.length+'건 · '+prodQtySum(l)+'EA':''}</span>
       </div>
-      ${l.map(x=>`<div style="display:flex;align-items:center;margin-bottom:5px;gap:8px;${x.done?'opacity:.55':''}">
-        ${poDoneBox(x)}
-        <span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:800;color:var(--green);font-family:monospace;${x.done?'text-decoration:line-through':''}">${esc(x.moldNo)}</span> <span style="font-size:11px;color:var(--text3)">${esc(x.name||'')}</span>${/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?` <span style="font-size:10px;color:${x._carry?'var(--amber)':x._future?'var(--red)':'var(--blue)'};font-weight:700">${Number(x.date.slice(5,7))}.${Number(x.date.slice(8))} 발주</span>`:''}${x.done&&x.done.ts?` <span style="font-size:10px;color:var(--green);font-weight:700">${new Date(x.done.ts).getMonth()+1}.${new Date(x.done.ts).getDate()} 완료</span>`:''}</span>
-        <span style="font-size:12px;font-weight:700;font-family:monospace;color:var(--text2);white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}EA</span>
-      </div>`).join('')}
+      ${l.length?`<div style="margin-top:4px">${l.map(x=>prodRow(x)).join('')}</div>`:''}
     </div>`;
   }).join('')}</div>`;
+}
+// 금일 생산 현황 공통 줄: [체크] 금형번호 · 품명 · 발주일 · 수량 (대시보드 카드와 금일 생산현황 메뉴에서 같이 사용)
+function prodQtySum(l){return l.reduce((s,x)=>s+(Number(x.qty)||0),0).toLocaleString();}
+function prodDateTxt(x){
+  const d=String(x.date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';
+  const t=poToday(), md=Number(d.slice(5,7))+'/'+Number(d.slice(8));
+  return d===t?'<span style="color:var(--blue);font-weight:700">오늘</span>':d>t?`<span style="color:var(--purple);font-weight:700">${md} 예정</span>`:md;
+}
+function prodRow(x,del){
+  const nm=poEsc(x.name||'');
+  return `<div style="display:grid;grid-template-columns:20px minmax(76px,auto) minmax(0,1fr) auto 84px${del?' auto':''};align-items:center;gap:10px;padding:5px 0${x.done?';opacity:.5':''}">
+    ${poDoneBox(x)}
+    <span style="font-size:15px;font-weight:800;font-family:monospace;color:var(--green);white-space:nowrap">${poEsc(x.moldNo)}</span>
+    <span title="${nm}" style="font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</span>
+    <span style="font-size:12px;color:var(--text3);white-space:nowrap">${x.done&&x.done.ts?`${new Date(x.done.ts).getMonth()+1}/${new Date(x.done.ts).getDate()} 완료`:prodDateTxt(x)}</span>
+    <span style="font-size:14px;font-weight:700;font-family:monospace;color:var(--text);text-align:right;white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}</span>
+    ${del||''}
+  </div>`;
 }
 function dpoInner(){
   dpoEnsure();
@@ -10225,6 +10237,7 @@ function rPstat(){
 let prodViewRange='day'; // day | week | month
 let prodViewRef=Date.now(); // 조회 기준 시점 (이전/다음으로 이동)
 let prodViewMoldQ=''; // 금형번호 검색어
+let prodViewDone=false; // 완료한 항목도 보기 (기본: 숨김)
 
 function prodViewSetRange(r){ prodViewRange=r; prodViewRef=Date.now(); render(); }
 function prodViewNav(dir){
@@ -10312,31 +10325,29 @@ function rProdView(){
   dpoEnsure();
   const pvTo=dpoYmd(new Date(end-86400000)), pvFrom=dpoYmd(new Date(start));
   const poBy=poWorkList(pvFrom,pvTo);
+  const poDone=[].concat(...Object.values(poBy)).filter(x=>x.done).length;
+  if(!prodViewDone)Object.keys(poBy).forEach(w=>{poBy[w]=poBy[w].filter(x=>!x.done);if(!poBy[w].length)delete poBy[w];});
   const poWorkers=Object.keys(poBy).sort((a,b)=>a.localeCompare(b,'ko'));
   const pvMulti=pvFrom!==pvTo;
   const attOnly=prodAttNames(pvFrom,pvTo).filter(n=>!poBy[n]).sort((a,b)=>a.localeCompare(b,'ko'));
   const poAll=[].concat(...poWorkers.map(w=>poBy[w]));
-  const poDone=poAll.filter(x=>x.done).length;
+  const poLeft=poAll.filter(x=>!x.done);
   const poHtml=pohData===null?`<div class="card" style="margin-bottom:16px"><div style="text-align:center;padding:20px;color:var(--text3)">생산 발주 불러오는 중...</div></div>`
-    :`<div class="card-title" style="margin:4px 0 10px">📋 생산 발주 (작업자별) <span style="color:var(--text3);font-weight:500;font-size:13px">· ${poAll.length}건 · 완료 ${poDone}건</span></div>
-    ${!poWorkers.length?`<div class="card" style="margin-bottom:16px"><div style="text-align:center;padding:20px;color:var(--text3)">이 기간의 생산 발주가 없습니다</div></div>`:
-    poWorkers.map(w=>{const l=poBy[w];const dn=l.filter(x=>x.done).length;const tq=l.reduce((s,x)=>s+(Number(x.qty)||0),0);return `
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-title">${escP(w)} <span style="color:var(--text3);font-weight:500">· ${l.length}건 · ${tq.toLocaleString()}EA · 완료 ${dn}/${l.length}</span> ${prodAttBadges(prodAttOf(w,pvFrom,pvTo),pvMulti)}</div>
-      <div style="overflow-x:auto"><table class="tbl">
-        <thead><tr><th style="width:56px">완료</th><th>발주일자</th><th>금형번호</th><th>품명</th><th>발주수량</th><th>완료 처리</th>${canEdit()?'<th></th>':''}</tr></thead>
-        <tbody>${l.map(x=>`<tr style="${x.done?'opacity:.55':''}">
-          <td style="text-align:center">${poDoneBox(x)}</td>
-          <td style="font-family:monospace;white-space:nowrap">${escP(x.date)}</td>
-          <td style="font-family:monospace;font-weight:700;color:var(--green);${x.done?'text-decoration:line-through':''}">${escP(x.moldNo)}</td>
-          <td>${escP(x.name||'')}</td>
-          <td style="font-family:monospace;font-weight:700">${(Number(x.qty)||0).toLocaleString()}</td>
-          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${x.done?new Date(x.done.ts).toLocaleString('ko',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.done.by?' · '+escP(x.done.by):''):'-'}</td>
-          ${canEdit()?`<td>${poDelBtn(x.id)}</td>`:''}
-        </tr>`).join('')}</tbody>
-      </table></div>
-    </div>`;}).join('')}
-    ${attOnly.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">🗓️ 근태 (발주 없는 생산자)</div>
+    :`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 12px">
+      <span style="font-size:15px;font-weight:800;color:var(--text)">남은 생산 ${poLeft.length}건</span>
+      <span style="font-size:13px;color:var(--text3)">${prodQtySum(poLeft)}EA · 생산자 ${new Set(poLeft.map(x=>x.worker)).size}명</span>
+      ${poDone?`<button class="btn" id="pv-done-btn" style="margin-left:auto;width:auto;padding:6px 12px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="prodViewDone=!prodViewDone;render()">${prodViewDone?'완료 숨기기':'완료 '+poDone+'건 보기'}</button>`:''}
+    </div>
+    ${!poWorkers.length?`<div class="card" style="margin-bottom:16px"><div style="text-align:center;padding:24px;color:var(--text3)">${poDone?'남은 생산 발주가 없습니다 (모두 완료)':'이 기간의 생산 발주가 없습니다'}</div></div>`:
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;align-items:start;margin-bottom:16px">${poWorkers.map(w=>{const l=poBy[w],lf=l.filter(x=>!x.done);return `
+    <div class="card" style="padding:14px 16px;margin-bottom:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--border)">
+        <span style="font-size:16px;font-weight:800;color:var(--text)">${escP(w)} ${prodAttBadges(prodAttOf(w,pvFrom,pvTo),pvMulti)}</span>
+        <span style="font-size:12px;color:var(--text3);white-space:nowrap">${lf.length}건 · ${prodQtySum(lf)}EA</span>
+      </div>
+      ${l.map(x=>prodRow(x,canEdit()?poDelBtn(x.id):'')).join('')}
+    </div>`;}).join('')}</div>`}
+    ${attOnly.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">🗓️ 근태 (남은 발주 없는 생산자)</div>
       ${attOnly.map(n=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border)"><b style="font-size:13px;min-width:60px">${escP(n)}</b>${prodAttBadges(prodAttOf(n,pvFrom,pvTo),pvMulti)}</div>`).join('')}
     </div>`:''}`;
 
@@ -10344,36 +10355,16 @@ function rProdView(){
   <div class="page-title">금일 생산현황</div>
   <div class="page-sub">생산 발주 기준 작업자별 생산 현황(금형번호별 완료 체크)을 일·주·월 단위로 확인합니다</div>
 
-  <div class="ftabs" style="margin-bottom:14px">
-    <div class="ftab${prodViewRange==='day'?' on':''}" onclick="prodViewSetRange('day')">📅 일별</div>
-    <div class="ftab${prodViewRange==='week'?' on':''}" onclick="prodViewSetRange('week')">🗓️ 주별</div>
-    <div class="ftab${prodViewRange==='month'?' on':''}" onclick="prodViewSetRange('month')">📆 월별</div>
-  </div>
-
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-    <button class="btn" style="padding:8px 14px" onclick="prodViewNav(-1)">← 이전</button>
-    <div style="flex:1;text-align:center;font-weight:700;font-size:14px;color:var(--text2)">${label}</div>
-    <button class="btn" style="padding:8px 14px" onclick="prodViewNav(1)">다음 →</button>
-    <button class="btn" style="padding:8px 14px;background:var(--blue-bg);color:var(--blue)" onclick="prodViewToday()">오늘</button>
-  </div>
-
-  <div class="card" style="margin-bottom:16px">
-    <div class="fg">
-      <label class="label" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--text2)">🔧 금형번호로 검색 (누가 생산했는지 조회)</label>
-      <input type="text" class="fi" placeholder="금형번호 입력 (예: 1174-58220)" value=""
-        oninput="prodViewMoldQ=this.value;render()" style="width:100%">
+  <div class="card" style="margin-bottom:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div style="display:flex;gap:4px">${[['day','일별'],['week','주별'],['month','월별']].map(([k,l])=>`<button class="btn" style="width:auto;padding:8px 14px;font-size:13px;${prodViewRange===k?'background:var(--blue);color:#fff;border:1px solid var(--blue)':'background:var(--bg3);color:var(--text2);border:1px solid var(--border)'}" onclick="prodViewSetRange('${k}')">${l}</button>`).join('')}</div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="btn" style="width:auto;padding:8px 12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="prodViewNav(-1)">◀</button>
+      <span style="min-width:170px;text-align:center;font-weight:700;font-size:14px;color:var(--text)">${label}</span>
+      <button class="btn" style="width:auto;padding:8px 12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="prodViewNav(1)">▶</button>
+      <button class="btn" style="width:auto;padding:8px 12px;background:var(--blue-bg);color:var(--blue)" onclick="prodViewToday()">오늘</button>
     </div>
-  </div>
-
-  <div class="stat-row" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px">
-    <div class="stat-card" style="border-color:rgba(26,107,255,.3)">
-      <div class="stat-icon" style="background:var(--blue-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg></div>
-      <div class="stat-val" style="color:var(--blue)">${poWorkers.length}</div><div class="stat-label">작업자 수</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(13,158,114,.3)">
-      <div class="stat-icon" style="background:var(--green-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-      <div class="stat-val" style="color:var(--green)">${poAll.length}</div><div class="stat-label">생산 발주 건수 (완료 ${poDone})</div>
-    </div>
+    <input type="text" class="fi" placeholder="🔧 금형번호 검색 (누가 생산했는지 조회)" value="" style="flex:1;min-width:220px"
+      oninput="prodViewMoldQ=this.value;render()">
   </div>
 
   ${poHtml}
