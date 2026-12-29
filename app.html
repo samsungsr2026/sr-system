@@ -7380,13 +7380,16 @@ function poPick(id){
   poId=id;poQty='';poWorker='';poWorkerDirect=false;poPack=String((it.packUnit&&it.packUnit>0)?it.packUnit:10);
   const box=document.getElementById('po-results');if(box)box.innerHTML='';
   const sel=document.getElementById('po-sel');if(sel)sel.innerHTML=poSelHtml();
-  setTimeout(()=>{const q=document.getElementById('po-qty');if(q)q.focus();},50);
+  const foc=()=>setTimeout(()=>{const q=document.getElementById('po-qty');if(q)q.focus();},50);
+  poWarnOk='';
+  if(!poWarnAsk(it,0,foc))foc(); // 출하 경고 품목이면 고르자마자 확인창
 }
 function poSelHtml(){
   const it=poId?inv.find(x=>x.id===poId):null;
   if(!it)return '';
   return `<div class="card" style="max-width:680px">
     <div class="card-title">선택한 품목</div>
+    ${(()=>{const x=shipWarnList().find(w=>w.iid===it.id);if(!x)return '';const m=shipWarnBase();return `<div id="po-warn-line" style="background:var(--red-bg);color:var(--red);border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px">⚠️ 출하 경고 품목 — ${m.label} ${x.prev.toLocaleString()} → ${m.last} ${x.last.toLocaleString()}EA (${x.rate}%)</div>`;})()}
     <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px">${poEsc(it.name)}</div>
     <div style="font-size:13px;color:var(--text2);margin-bottom:14px">금형번호 <b style="font-family:monospace;color:var(--blue)">${poEsc(it.id)}</b> · 부품번호 <b style="font-family:monospace">${poEsc(it.classNo||'-')}</b> · 위치 ${poEsc(it.location||'-')}</div>
     <div style="display:inline-flex;align-items:baseline;gap:8px;background:var(--blue-bg);border:1px solid rgba(26,107,255,.2);border-radius:8px;padding:8px 14px;margin-bottom:14px">
@@ -7411,8 +7414,10 @@ function poSelHtml(){
   </div>`;
 }
 // 출하 경고(지난달 출하량이 그 앞 3개월 평균의 50% 이하) 품목은 발주 전에 한 번 더 확인 — [확인했습니다]를 눌러야 진행 (2026-12-29)
-let _poWarnGo=null;
+// 품목을 고르자마자 띄우고, 거기서 확인했으면(poWarnOk) 발주 버튼에서는 다시 묻지 않음. 창을 그냥 닫았으면 발주할 때 다시 물음
+let _poWarnGo=null, poWarnOk='';
 function poWarnAsk(it,q,go){
+  if(poWarnOk===it.id)return false;
   const x=shipWarnList().find(w=>w.iid===it.id);
   if(!x)return false;
   const m=shipWarnBase(), row=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--bg3);font-size:15px"><span style="color:var(--text2)">${l}</span><b style="color:${c||'var(--text)'}">${v}</b></div>`;
@@ -7424,10 +7429,10 @@ function poWarnAsk(it,q,go){
     ${row(m.label+' 출하',x.prev.toLocaleString()+'EA')}
     ${row(m.last+' 출하',x.last.toLocaleString()+'EA ('+x.rate+'%)','var(--red)')}
     ${row('현재 재고',(Number(it.qty)||0).toLocaleString()+'EA')}
-    ${row('이번 발주수량',q.toLocaleString()+'EA','var(--blue)')}
+    ${q?row('이번 발주수량',q.toLocaleString()+'EA','var(--blue)'):''}
     <div style="display:flex;gap:8px;margin-top:18px">
-      <button class="btn" style="flex:1;justify-content:center;padding:13px;background:var(--bg3);color:var(--text2)" onclick="cmo()">취소</button>
-      <button class="btn bbr" id="po-warn-go" style="flex:2;justify-content:center;padding:13px" onclick="const f=_poWarnGo;_poWarnGo=null;cmo();if(f)f()">확인했습니다 — 발주 진행</button>
+      <button class="btn" style="flex:1;justify-content:center;padding:13px;background:var(--bg3);color:var(--text2)" onclick="_poWarnGo=null;cmo();${q?'':"poId='';const b=document.getElementById('po-sel');if(b)b.innerHTML=''"}">취소</button>
+      <button class="btn bbr" id="po-warn-go" style="flex:2;justify-content:center;padding:13px" onclick="const f=_poWarnGo;_poWarnGo=null;poWarnOk='${poEsc(it.id)}';cmo();if(f)f()">확인했습니다 — ${q?'발주 진행':'계속하기'}</button>
     </div></div>`;
   document.getElementById('ov').classList.add('on');
   return true;
