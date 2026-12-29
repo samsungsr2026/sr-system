@@ -154,7 +154,7 @@ input,button,select{font-family:inherit}
 @media (max-width:900px){.dash .d-flow{grid-template-columns:1fr 1fr}.d-chart{grid-row:2;grid-column:1/3}.d-side{padding:16px}.d-big{font-size:28px}.d-num{font-size:24px}.d-grid{grid-template-columns:1fr;gap:12px}.dash .card{padding:16px}.dash .d-hero .d-flow{padding:0!important}.d-kpi{padding:12px 14px}}
 
 /* 제품 조회 (2026-12-29 정리) */
-.iv{max-width:1400px;margin:0 auto}.iv .page-title{font-size:24px;letter-spacing:-.02em}
+.iv{max-width:1400px;width:100%;min-width:0;box-sizing:border-box;margin:0 auto}.iv .page-title{font-size:24px;letter-spacing:-.02em}
 .iv-bar{background:var(--bg2);border-radius:16px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04)}
 .iv-s{display:flex;gap:10px;align-items:center;margin-bottom:14px}.iv-s .search-wrap{flex:1;margin:0}
 .iv-s .fi{padding:14px 16px 14px 44px!important;font-size:16px;border-radius:12px;background:#f5f7fb;border-color:transparent}.iv-s .fi:focus{background:#fff;border-color:var(--blue)}
@@ -186,7 +186,7 @@ input,button,select{font-family:inherit}
 @media (max-width:900px){.iv-bar{padding:12px}.iv-s .fi{font-size:15px}.iv-sg{overflow-x:auto}.iv-sg>div{padding:8px 11px}}
 
 /* 입출고 등록 (2026-12-29 정리): 입고=청록 ↓, 출고=주황 ↑ */
-.ios{max-width:1320px;margin:0 auto}.ios .page-title{font-size:24px;letter-spacing:-.02em}
+.ios{max-width:1320px;width:100%;min-width:0;box-sizing:border-box;margin:0 auto}.ios .page-title{font-size:24px;letter-spacing:-.02em}
 .ios .io-tabs{display:inline-flex;gap:0;background:#e6eaf3;border-radius:12px;padding:4px;margin-bottom:20px;max-width:100%;flex-wrap:wrap}
 .ios .io-tab{flex:none;padding:10px 20px;border:none;background:none;border-radius:9px;font-size:14px}
 .ios .io-tab.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(20,30,60,.14)}
@@ -209,6 +209,39 @@ input,button,select{font-family:inherit}
 .ios #io-abtn{border-radius:12px;color:#fff}.ios #io-abtn.bbr{background:var(--out)}.ios #io-abtn.bbg{background:var(--in)}
 .io-tp{display:flex;gap:16px;margin-top:14px;font-size:13px;color:var(--text3)}.io-tp a{color:var(--blue);font-weight:600;cursor:pointer}
 @media (max-width:900px){.io-b{padding:16px}.io-h{padding:16px}.io-2{grid-template-columns:1fr}.ios .io-tab{padding:9px 12px;font-size:13px}}
+
+.main:has(>.iv,>.ios,>.ih){min-width:0} /* 휴대폰에서 표 때문에 화면이 옆으로 밀리지 않게 */
+.ios input[id$="i-code"]{padding-left:42px!important}
+/* 입출고 이력 조회 (2026-12-29): 어두운 요약 판 + 날짜별 흐름 */
+.ih{max-width:1400px;width:100%;min-width:0;box-sizing:border-box;margin:0 auto;--c:var(--in);--g:#35e0c2}.ih.out{--c:var(--out);--g:#ff9a52}.ih .page-title{font-size:24px;letter-spacing:-.02em}
+.ih-top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}.ih-top .page-sub{margin:0}
+.ih-sw{display:flex;background:#e6eaf3;border-radius:14px;padding:4px}
+.ih-sw button{display:flex;align-items:center;gap:9px;border:none;background:none;border-radius:11px;padding:9px 22px 9px 12px;font:500 15px/1 inherit;font-family:inherit;color:var(--text2);cursor:pointer}
+.ih-sw .d-ar{background:#fff;color:var(--text3)}.ih-sw .on{background:var(--c);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--c) 35%,transparent)}.ih-sw .on .d-ar{color:var(--c)}
+.ih-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--bg2);border-radius:16px;padding:14px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04)}
+.ih-f .fi{width:auto;background:#f5f7fb;border-color:transparent;border-radius:11px;padding:12px 14px;font-size:14px}.ih-f .fi:focus{background:#fff;border-color:var(--c)}.ih-f .ih-q{flex:1;min-width:220px}
+.ih-m{display:flex;background:#f5f7fb;border-radius:11px}.ih-m .fi{background:none;text-align:center;padding:12px 4px}
+.ih-m button,.ih-x{border:none;background:none;color:var(--text2);font-size:15px;padding:0 13px;cursor:pointer;font-family:inherit}.ih-x{font-size:13px;padding:12px 10px}.ih-m button:hover,.ih-x:hover{color:var(--c)}
+.ih-h{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:44px;align-items:end;color:#fff;border-radius:22px;padding:28px 32px 20px;margin-bottom:26px;
+ background:radial-gradient(620px 300px at 0 0,color-mix(in srgb,var(--g) 24%,transparent),transparent 70%),linear-gradient(120deg,#0b1430,#14224c);box-shadow:0 14px 34px rgba(11,20,48,.22)}
+.ih-h small{display:block;font-size:13px;color:#a9b6d8}.ih-n{font-size:46px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:6px 0 20px;font-variant-numeric:tabular-nums;white-space:nowrap}.ih-n i{font-style:normal;font-size:16px;font-weight:400;color:#a9b6d8;letter-spacing:0;margin-left:7px}
+.ih-k{display:flex;gap:28px;padding-bottom:8px}.ih-k b{display:block;font-size:18px;font-weight:500;margin-top:3px;font-variant-numeric:tabular-nums}
+.ih-h .ih-l{position:absolute;right:32px;top:20px;font-size:12px}
+.ih-b{display:flex;align-items:flex-end;gap:5px;height:138px}
+.ih-b div{flex:1 1 0;min-width:0;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;font-size:11px;color:#8493bd;font-variant-numeric:tabular-nums}
+.ih-b div:first-child{margin-left:auto}.ih-b i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(var(--g),color-mix(in srgb,var(--g) 22%,transparent));opacity:.8;margin-bottom:7px;transition:.15s}.ih-b div:hover{color:#fff}.ih-b div:hover i{opacity:1;box-shadow:0 0 16px color-mix(in srgb,var(--g) 60%,transparent)}
+.ih-d{position:relative;padding-left:30px;margin-bottom:26px}.ih-d:before{content:'';position:absolute;left:7px;top:26px;bottom:-32px;width:2px;background:#dce2ee}.ih-d.last:before{display:none}
+.ih-d:after{content:'';position:absolute;left:1px;top:7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#fff;border:4px solid var(--c)}
+.ih-dh{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;font-size:17px;font-weight:600;letter-spacing:-.01em}.ih-dh span{font-size:13px;font-weight:400;color:var(--text3)}.ih-dh em{font-style:normal;margin-left:auto;font-size:16px;color:var(--c);font-variant-numeric:tabular-nums}
+.ih-c{background:var(--bg2);border-radius:16px;overflow-x:auto;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04)}
+.ih-c table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ih-c th{font-size:12px;font-weight:500;color:var(--text3);padding:12px 8px;text-align:center}.ih-c td{padding:10px 8px;border-top:1px solid #f0f3f9;text-align:center;color:var(--text)}
+.ih-c .l{text-align:left}.ih-c tbody tr{cursor:pointer}.ih-c tbody tr:hover{background:#f7f9fd}.ih-c td small{display:block;font-size:12px;color:var(--text3);margin-top:2px}.ih-c td b{font-weight:500}
+.ih-c .t{color:var(--text3);font-size:13px}.ih-c .q{color:var(--c);font-size:16px;font-weight:600;white-space:nowrap}.ih-c .q i{font-style:normal;font-size:12px;font-weight:400;color:var(--text3);margin-left:3px}
+.ih-c .m{color:var(--text3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ih-more{display:block;margin:0 auto 20px;border:none;border-radius:12px;background:#0f1a3c;color:#fff;font:500 14px inherit;font-family:inherit;padding:13px 30px;cursor:pointer}
+@media (max-width:1500px){.ih-b div{font-size:10px}.ih-b{gap:4px}.ih-h{gap:30px}}
+@media (max-width:900px){.ih-h .ih-l,.ih-b div:nth-last-child(n+13){display:none}.ih-f .fi{min-width:0}.ih-m{flex:1 0 100%}.ih-h{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px 14px}.ih-n{font-size:36px}.ih-k{gap:20px}.ih-b{height:100px;gap:3px}.ih-b span{font-size:9px}.ih-f .fi{flex:1}.ih-f .ih-q{flex:1 0 100%}.ih-sw{width:100%}.ih-sw button{flex:1}.ih-d{padding-left:22px}}
 
 /* 폼 */
 .fg{margin-bottom:14px}
@@ -3907,6 +3940,7 @@ function go(t){
   // 근태신청: 메뉴는 보이되 관리자(마스터/관리자) 로그인 시에만 진입 (2026-12)
   if(t==='attendance'&&!canEdit()){tst('🔒 근태신청은 관리자 로그인 후 이용할 수 있습니다');if(typeof openLogin==='function')openLogin();return;}
   rubClose();
+  inHistShow=20;
   lastCo='';ioW={}; // 입출고 등록 담당자·출고처는 들어올 때마다 비움
   if(t==='porder')poReset(); // 생산 발주는 들어올 때마다 빈 화면으로 시작
   tab=t;
@@ -6363,53 +6397,39 @@ function inHistClear(){
   render();
 }
 function rInHist(){
-  return `
-  <div class="page-title">입출고 이력 조회</div>
-  <div class="page-sub">날짜별 · 부품별로 언제 ${histType==='in'?'입고':'출고'}되었는지 조회합니다</div>
-  <div style="display:flex;gap:8px;margin-bottom:14px">
-    <button class="btn${histType==='in'?' bbg':' btn-full'}" onclick="histSetType('in')" style="flex:1;justify-content:center">⬇️ 입고 이력</button>
-    <button class="btn${histType==='out'?' bbr':' btn-full'}" onclick="histSetType('out')" style="flex:1;justify-content:center;background:${histType==='out'?'var(--red)':'var(--bg3)'};color:${histType==='out'?'#fff':'var(--text2)'};border:1px solid var(--border)">⬆️ 출고 이력</button>
-  </div>
-  <div class="card" style="margin-bottom:14px">
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-      ${histType==='out'?`<div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
-        <label class="fl">회사 선택</label>
-        <select class="fi" onchange="inHistSetCo(this.value)">
+  const sw=(t,n)=>`<button class="${histType===t?'on':''}" onclick="histSetType('${t}')">${ioArrow(t)}${n}</button>`;
+  return `<div class="ih ${histType}">
+  <div class="ih-top"><div><div class="page-title">입출고 이력 조회</div><div class="page-sub">언제 무엇이 ${histType==='in'?'들어왔는지':'나갔는지'} 날짜별로 봅니다</div></div>
+    <div class="ih-sw">${sw('in','입고')}${sw('out','출고')}</div></div>
+  <div class="ih-f">
+    <input type="text" class="fi ih-q" placeholder="품명, 금형번호, 부품번호 검색" value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
+    ${histType==='out'?`<select class="fi" onchange="inHistSetCo(this.value)">
           <option value=""${inHistCo===''?' selected':''}>전체 회사</option>
           ${CO_DEFAULT.map(c=>`<option value="${poEsc(c)}"${inHistCo===c?' selected':''}>${poEsc(c)}</option>`).join('')}
           <option value="__etc__"${inHistCo==='__etc__'?' selected':''}>기타 업체 선택</option>
           <option value="__none__"${inHistCo==='__none__'?' selected':''}>(회사 미지정)</option>
         </select>
-        <select class="fi" id="inhist-etc" onchange="inHistSetEtc(this.value)" style="display:${inHistCo==='__etc__'?'block':'none'};margin-top:6px">
+        <select class="fi" id="inhist-etc" onchange="inHistSetEtc(this.value)" style="display:${inHistCo==='__etc__'?'block':'none'}">
           <option value=""${inHistEtc===''?' selected':''}>-- 기타 업체 전체 --</option>
           ${inHistEtcList().map(c=>`<option value="${poEsc(c)}"${inHistEtc===c?' selected':''}>${poEsc(c)}</option>`).join('')}
-        </select>
-      </div>`:''}
-      <div class="fg" style="margin-bottom:0;min-width:200px;flex:2">
-        <label class="fl">품명 / 금형번호 / 부품번호 검색</label>
-        <input type="text" class="fi" placeholder="검색어 입력..." value="${(inHistQ||'').replace(/"/g,'&quot;')}" oninput="inHistSearch(this.value)">
-      </div>
-      <div class="fg" style="margin-bottom:0">
-        <label class="fl">월별 조회</label>
-        <div style="display:flex;gap:4px;align-items:center">
-          <button class="btn" style="width:auto;padding:12px 10px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistShiftMonth(-1)">◀</button>
-          <select class="fi" id="inhist-month" style="width:auto;min-width:130px" onchange="inHistSetMonth(this.value)">${inHistMonthOpts()}</select>
-          <button class="btn" style="width:auto;padding:12px 10px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistShiftMonth(1)">▶</button>
-        </div>
-      </div>
-      <div class="fg" style="margin-bottom:0">
-        <label class="fl">시작일</label>
-        <input type="date" class="fi" id="inhist-from" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)">
-      </div>
-      <div class="fg" style="margin-bottom:0">
-        <label class="fl">종료일</label>
-        <input type="date" class="fi" id="inhist-to" value="${inHistTo}" onchange="inHistSetDate('to',this.value)">
-      </div>
-      <button class="btn" style="width:auto;padding:12px 18px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)" onclick="inHistClear()">초기화</button>
-    </div>
+        </select>`:''}
+    <div class="ih-m"><button title="이전 달" onclick="inHistShiftMonth(-1)">‹</button><select class="fi" id="inhist-month" onchange="inHistSetMonth(this.value)">${inHistMonthOpts()}</select><button title="다음 달" onclick="inHistShiftMonth(1)">›</button></div>
+    <input type="date" class="fi" id="inhist-from" title="시작일" value="${inHistFrom}" onchange="inHistSetDate('from',this.value)"><span style="color:var(--text3)">~</span>
+    <input type="date" class="fi" id="inhist-to" title="종료일" value="${inHistTo}" onchange="inHistSetDate('to',this.value)">
+    <button class="ih-x" onclick="inHistClear()">초기화</button>
   </div>
-  <div id="inhist-body">${rInHistBody()}</div>`;
+  <div id="inhist-body">${rInHistBody()}</div></div>`;
 }
+// 막대를 누르면 그 날짜만 보기
+function inHistDay(k){
+  inHistFrom=inHistTo=k;
+  const f=document.getElementById('inhist-from'),t=document.getElementById('inhist-to');
+  if(f)f.value=k;if(t)t.value=k;
+  inHistSyncMonth();
+  const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();
+}
+let inHistShow=20; // 한 번에 그리는 날짜 수 (전체를 그리면 느려서 '더 보기'로 나눔)
+function inHistMore(){inHistShow+=30;const box=document.getElementById('inhist-body');if(box)box.innerHTML=rInHistBody();}
 // 출고일 (2026-12): 볼보 엑셀 업로드 출고는 엑셀의 Delivery Date(메모의 '납기 …')를 출고일로, 그 외 출고는 등록일.
 // 반환 {d:'YYYY-MM-DD', src:'volvo'|'reg'}
 function txOutDate(t){
@@ -6458,7 +6478,7 @@ function rInHistBody(){
   }
   list=list.slice().sort((a,b)=>b.ts-a.ts);
   const _pidx=poIdx();
-  if(!list.length)return `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">📭</div>해당 조건의 ${isIn?'입고':'출고'} 내역이 없습니다${(!isIn&&inHistCo&&inHistCo!=='__none__'&&!inHistQ.trim())?'<div style="font-size:12px;margin-top:8px">이 회사로 등록된 출고가 없습니다</div>':''}</div>`;
+  if(!list.length)return `<div style="text-align:center;padding:80px 20px;color:var(--text3);font-size:15px">조건에 맞는 ${isIn?'입고':'출고'} 내역이 없습니다</div>`;
 
   const groups={};
   const order=[];
@@ -6469,55 +6489,32 @@ function rInHistBody(){
     groups[key].push(t);
   });
   const totalQty=list.reduce((s,t)=>s+t.qty,0);
-  const clr=isIn?'var(--green)':'var(--red)';
-  const sign=isIn?'+':'-';
-
-  let html=`<div style="display:flex;gap:10px;margin-bottom:14px">
-    <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px;text-align:center">
-      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">조회 건수</div>
-      <div style="font-size:20px;font-weight:700;font-family:monospace">${list.length}건</div>
-    </div>
-    <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px;text-align:center">
-      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">총 ${isIn?'입고':'출고'} 수량</div>
-      <div style="font-size:20px;font-weight:700;font-family:monospace;color:${clr}">${sign}${totalQty.toLocaleString()}</div>
-    </div>
-    <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px;text-align:center">
-      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">${isIn?'입고':'출고'}일수</div>
-      <div style="font-size:20px;font-weight:700;font-family:monospace">${order.length}일</div>
-    </div>
+  const sign=isIn?'+':'−', ko=isIn?'입고':'출고', N=n=>Number(n||0).toLocaleString();
+  const byId={};inv.forEach(i=>{byId[i.id]=i;});
+  const sum=k=>groups[k].reduce((s,t)=>s+(Number(t.qty)||0),0), md=k=>+k.slice(5,7)+'/'+ +k.slice(8);
+  const days=order.slice(0,24).reverse(), mx=Math.max(1,...days.map(sum));
+  let html=`<div class="ih-h">
+    <div><small>${ko} 합계</small><div class="ih-n">${N(totalQty)}<i>EA</i></div>
+      <div class="ih-k"><small>건수<b style="color:#fff">${N(list.length)}</b></small><small>${ko}한 날<b style="color:#fff">${order.length}일</b></small><small>하루 평균<b style="color:#fff">${N(Math.round(totalQty/order.length))}</b></small></div></div>
+    ${order.length>days.length?`<small class="ih-l">최근 ${days.length}일</small>`:''}<div class="ih-b">${days.map(k=>`<div onclick="inHistDay('${k}')" title="${md(k)} · ${N(sum(k))}EA · ${groups[k].length}건"><i style="height:${Math.max(3,Math.round(sum(k)/mx*108))}px"></i><span>${md(k)}</span></div>`).join('')}</div>
   </div>`;
-
-  order.forEach(key=>{
-    const items=groups[key];
-    const d=new Date(key+'T00:00:00');
-    const label=d.toLocaleDateString('ko',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
-    const dayTotal=items.reduce((s,t)=>s+t.qty,0);
-    html+=`<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
-      <div style="padding:12px 16px;background:var(--bg3);display:flex;justify-content:space-between;align-items:center">
-        <div style="font-weight:700;font-size:13px">📅 ${label}</div>
-        <div style="font-size:12px;color:${clr};font-weight:700">${sign}${dayTotal.toLocaleString()} · ${items.length}건</div>
-      </div>
-      <table class="tbl">
-        <thead><tr><th>품명</th><th>금형번호</th><th>부품번호</th><th>수량</th>${isIn?'':'<th>회사</th><th title="볼보 엑셀 출고는 엑셀의 Delivery Date, 그 외는 등록일">출고일</th>'}<th title="입출고일과 가장 가까운 생산 발주">생산 발주일자 · 생산자</th><th>담당자</th><th>시간</th><th>메모</th></tr></thead>
-        <tbody>
-        ${items.map(t=>{
-          const it=inv.find(i=>i.id===t.iid);
-          return `<tr onclick="opD('${t.iid}')">
-            <td><strong>${it?it.name:t.iid}</strong></td>
-            <td style="font-family:monospace;color:var(--blue);font-size:12px">${t.iid}</td>
-            <td style="font-family:monospace;color:var(--text3);font-size:12px">${it&&it.classNo?it.classNo:'-'}</td>
-            <td style="font-family:monospace;font-weight:700;color:${clr}">${sign}${t.qty}${it?it.unit:''}</td>
-            ${isIn?'':`<td style="font-weight:600">${txCo(t)?poEsc(txCo(t)):'<span style="color:var(--text3)">-</span>'}</td>${(()=>{const od=txOutDate(t);return `<td style="font-family:monospace;font-size:12px;white-space:nowrap;${od.src==='volvo'?'font-weight:700;color:var(--text)':'color:var(--text3)'}">${od.d}</td>`;})()}`}
-            <td style="font-size:12px">${poCellHtml(poNear(_pidx,t.iid,t.ts))}</td>
-            <td style="color:var(--text2)">${t.w||'-'}</td>
-            <td style="color:var(--text3);font-size:12px">${new Date(t.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</td>
-            <td style="color:var(--text3);font-size:12px">${t.memo||'-'}</td>
-          </tr>`;
-        }).join('')}
-        </tbody>
-      </table>
-    </div>`;
-  });
+  const shown=order.slice(0,inHistShow), no='<span style="color:var(--border2)">-</span>';
+  html+=shown.map((k,x)=>{
+    const d=new Date(k+'T00:00:00');
+    return `<div class="ih-d${x===shown.length-1?' last':''}">
+      <div class="ih-dh">${d.getFullYear()===new Date().getFullYear()?'':d.getFullYear()+'년 '}${d.getMonth()+1}월 ${d.getDate()}일<span>${'일월화수목금토'[d.getDay()]}요일 · ${groups[k].length}건</span><em>${sign}${N(sum(k))}</em></div>
+      <div class="ih-c"><table><thead><tr><th style="width:74px">시간</th><th class="l" style="width:22%">품명 · 부품번호</th><th>금형번호</th><th>수량</th>${isIn?'':'<th>출고처</th><th title="볼보 엑셀 출고는 엑셀의 Delivery Date, 그 외는 등록일">출고일</th>'}<th title="입출고일과 가장 가까운 생산 발주">생산 발주</th><th>담당자</th><th class="l" style="width:${isIn?22:17}%">메모</th></tr></thead><tbody>
+      ${groups[k].map(t=>{
+        const it=byId[t.iid], co=isIn?'':txCo(t), od=isIn?null:txOutDate(t), po=poNear(_pidx,t.iid,t.ts), h=new Date(t.ts);
+        return `<tr onclick="opD('${t.iid}')"><td class="t">${String(h.getHours()).padStart(2,'0')}:${String(h.getMinutes()).padStart(2,'0')}</td>
+          <td class="l"><b>${it&&it.name?it.name:t.iid}</b><small>${it&&it.classNo?it.classNo:'-'}</small></td><td>${t.iid}</td>
+          <td class="q">${sign}${N(t.qty)}<i>${it&&it.unit||'EA'}</i></td>
+          ${isIn?'':`<td>${co?poEsc(co):no}</td><td class="${od.src==='volvo'?'':'t'}" style="font-size:13px;white-space:nowrap">${od.d}</td>`}
+          <td>${po?`${poEsc(po.date).slice(5).replace('-','/')}${po.worker?`<small>${poEsc(po.worker)}</small>`:''}`:no}</td>
+          <td>${t.w||no}</td><td class="l m" title="${poEsc(t.memo||'')}">${t.memo?poEsc(t.memo):no}</td></tr>`;
+      }).join('')}</tbody></table></div></div>`;
+  }).join('');
+  if(order.length>shown.length)html+=`<button class="ih-more" onclick="inHistMore()">지난 날짜 더 보기 (${order.length-shown.length}일 남음)</button>`;
   return html;
 }
 
