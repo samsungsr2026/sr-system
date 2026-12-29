@@ -97,6 +97,41 @@ input,button,select{font-family:inherit}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px}
 
+/* 대시보드 (2026-12-29 단순화): 흰 바탕 + 검은 글씨, 색은 주의가 필요한 곳에만 */
+.dash{max-width:1480px;margin:0 auto}
+.dash .card{border:none!important;border-radius:16px;padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 2px rgba(20,30,60,.05),0 4px 16px rgba(20,30,60,.04)}
+.dash .card-title{font-size:16px;font-weight:700;color:var(--text)!important;letter-spacing:-.01em;margin-bottom:0;text-transform:none}
+.dash [style*="monospace"]{font-family:inherit!important;font-variant-numeric:tabular-nums}
+.d-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.d-top .page-title{font-size:24px;letter-spacing:-.02em}.d-top .page-sub{margin:0}
+.d-acts{display:flex;gap:8px}.d-acts .btn{background:var(--bg2);color:var(--text);border:1px solid var(--border);padding:10px 16px}
+.d-acts .btn:hover{border-color:var(--blue);color:var(--blue)}
+.dash .d-kpis{display:grid;grid-template-columns:repeat(4,1fr);padding:0;overflow:hidden}
+.d-kpi{padding:22px 24px;cursor:pointer;border-left:1px solid var(--bg3)}.d-kpi:first-child{border-left:none}.d-kpi:hover{background:#f7f9fd}
+.d-lb{font-size:13px;color:var(--text2)}
+.d-num{font-size:32px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text);margin:6px 0 2px;line-height:1.15}
+.d-num span{font-size:15px;font-weight:500;color:var(--text2);margin-left:3px;letter-spacing:0}.d-num.d-warn{color:var(--red)}
+.d-sub{font-size:12px;color:var(--text3)}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}.dash .d-grid>.card{margin-bottom:0;min-width:0}
+.d-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.d-link{font-size:13px;color:var(--text3);cursor:pointer}.d-link:hover{color:var(--blue)}
+.d-list>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bg3);font-size:13px;color:var(--text3);cursor:pointer}
+.d-list>div:first-child{border-top:none}.d-list b{color:var(--text);font-weight:600}
+.d-list .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-list .q{min-width:64px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.d-list .t{font-size:12px;font-weight:700}.d-list .t.in{color:var(--blue)}.d-list .t.out{color:var(--text2)}
+.d-list .btn{padding:5px 12px;font-size:12px;background:var(--bg3);color:var(--text)}
+.d-tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.d-tbl th{font-size:12px;font-weight:500;color:var(--text3);padding:0 0 8px;text-align:left}.d-tbl td{padding:12px 0;border-top:1px solid var(--bg3);cursor:pointer;color:var(--text2)}
+.d-tbl .r{text-align:right}.d-tbl b{color:var(--text);font-size:16px}.d-tbl small{display:inline-block;min-width:58px;color:var(--text3);font-size:12px}
+.d-rub{display:grid;grid-template-columns:1fr 1fr;gap:0}.d-rub>div{cursor:pointer;padding-right:18px}.d-rub>div+div{border-left:1px solid var(--bg3);padding:0 0 0 18px}
+.d-mat{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);padding:4px 0;font-variant-numeric:tabular-nums}.d-mat b{color:var(--text);font-weight:600}
+.d-miss{font-size:12px;color:var(--red);margin-top:10px;line-height:1.6}
+.dash .pr-mold{color:var(--text)!important}
+.dash #dpo-card .tbl td,.dash #dpo-card .tbl th{border-color:var(--bg3)}
+.dash #dpo-card .tbl td:first-child{color:var(--text)!important}
+@media (max-width:900px){.dash .d-kpis{grid-template-columns:1fr 1fr}.d-kpi{border-left:none;border-bottom:1px solid var(--bg3);padding:16px}.d-num{font-size:24px}.d-grid{grid-template-columns:1fr;gap:12px}.dash .card{padding:16px}.dash .d-kpis{padding:0}}
+
 /* 폼 */
 .fg{margin-bottom:14px}
 .fl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;display:block}
@@ -5109,178 +5144,49 @@ td{padding:10px;border:1px solid #ccc;text-align:center}
 
 // ── 대시보드 ──────────────────────────────────────────────────────
 function rDash(){
-  const low=inv.filter(i=>st(i)==='low'&&!isStop(i)).length,med=inv.filter(i=>st(i)==='med'&&!isStop(i)).length,ok=inv.filter(i=>st(i)==='ok'&&!isStop(i)).length;
-  const d0=new Date().setHours(0,0,0,0);
-  const tInTxs=txs.filter(t=>t.type==='in'&&t.ts>=d0);
-  const tOutTxs=txs.filter(t=>t.type==='out'&&t.ts>=d0);
-  const tIn=tInTxs.reduce((s,t)=>s+t.qty,0);
-  const tOut=tOutTxs.reduce((s,t)=>s+t.qty,0);
-  const tInKinds=new Set(tInTxs.map(t=>t.iid)).size;
-  const tOutKinds=new Set(tOutTxs.map(t=>t.iid)).size;
-  // 발주서 현황 통계
-  const unprinted=orders.filter(o=>!o.printedAt).length;
-  const todayOrders=orders.filter(o=>o.ts>=d0).length;
-  const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
-  const monthOrders=orders.filter(o=>o.ts>=monthStart.getTime()).length;
-  const weekStart=(()=>{const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d.getTime();})();
-  const weekOrders=orders.filter(o=>o.ts>=weekStart).length;
-  // 금일 생산 현황: 작업자별로 여러 건 등록 가능 (대시보드는 오늘 등록분만 표시)
-  const prodToday=(production||[]).filter(p=>p.ts>=d0);
-  const prodByWorker={};
-  prodToday.forEach(p=>{ (prodByWorker[p.worker]=prodByWorker[p.worker]||[]).push(p); });
-  Object.keys(prodByWorker).forEach(w=>prodByWorker[w].sort((a,b)=>a.ts-b.ts));
-  const prodWorkers=Object.keys(prodByWorker).sort();
-  // 미발행(미출력) 발주서 목록 - 대시보드 좌측에 표시
-  const unprintedOrders=orders.map((o,i)=>({o,i})).filter(x=>!x.o.printedAt).sort((a,b)=>b.o.ts-a.o.ts);
-  return `
-  <div class="page-title">대시보드</div>
-  <div class="page-sub">삼성SR 재고 현황 요약</div>
-  <div class="stat-row">
-    <div class="stat-card" style="border-color:rgba(26,107,255,.3);cursor:pointer;transition:transform .15s,box-shadow .15s" onclick="go('inv')" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(26,107,255,.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-      <div class="stat-icon" style="background:var(--blue-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></div>
-      <div class="stat-val" style="color:var(--blue)">${inv.length}</div><div class="stat-label">전체 품목 수</div>
-      <div style="font-size:10px;color:var(--blue);opacity:.7;margin-top:6px;font-weight:600">재고 조회 →</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(244,63,94,.3);cursor:pointer;transition:transform .15s,box-shadow .15s" onclick="go('alert')" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(212,32,72,.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-      <div class="stat-icon" style="background:var(--red-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div>
-      <div class="stat-val" style="color:var(--red)">${low+med}</div><div class="stat-label">발주 필요 품목</div>
-      <div style="font-size:10px;color:var(--red);opacity:.7;margin-top:6px;font-weight:600">재고 알림 →</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(45,212,160,.3);cursor:pointer;transition:transform .15s,box-shadow .15s" onclick="dashTodayIO('in')" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(13,158,114,.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-      <div class="stat-icon" style="background:var(--green-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-      <div class="stat-val" style="color:var(--green);font-size:20px">${tInKinds}종 ${tIn.toLocaleString()}개</div><div class="stat-label">오늘 입고</div>
-      <div style="font-size:10px;color:var(--green);opacity:.7;margin-top:6px;font-weight:600">내역 보기 →</div>
-    </div>
-    <div class="stat-card" style="border-color:rgba(245,158,11,.3);cursor:pointer;transition:transform .15s,box-shadow .15s" onclick="dashTodayIO('out')" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(192,120,0,.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-      <div class="stat-icon" style="background:var(--amber-bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div>
-      <div class="stat-val" style="color:var(--amber);font-size:20px">${tOutKinds}종 ${tOut.toLocaleString()}개</div><div class="stat-label">오늘 출고</div>
-      <div style="font-size:10px;color:var(--amber);opacity:.7;margin-top:6px;font-weight:600">내역 보기 →</div>
-    </div>
+  const low=inv.filter(i=>st(i)==='low'&&!isStop(i)).length,med=inv.filter(i=>st(i)==='med'&&!isStop(i)).length;
+  const now=new Date(), d0=new Date().setHours(0,0,0,0);
+  const m0=new Date(now.getFullYear(),now.getMonth(),1).getTime(), w0=Date.now()-7*86400000;
+  // 기간별 입출고 합계
+  const sum=(type,from)=>{const l=txs.filter(t=>t.type===type&&t.ts>=from);return {q:l.reduce((s,t)=>s+t.qty,0),n:l.length,k:new Set(l.map(t=>t.iid)).size};};
+  const tIn=sum('in',d0), tOut=sum('out',d0);
+  const N=v=>v.toLocaleString();
+  // 미발행(미출력) 발주서 - 있을 때만 목록 표시
+  const unprinted=orders.map((o,i)=>({o,i})).filter(x=>!x.o.printedAt).sort((a,b)=>b.o.ts-a.o.ts);
+  const kpi=(label,val,unit,sub,click,warn)=>`<div class="d-kpi" onclick="${click}"><div class="d-lb">${label}</div><div class="d-num${warn?' d-warn':''}">${val}<span>${unit}</span></div><div class="d-sub">${sub}</div></div>`;
+  const head=(t,link,go)=>`<div class="d-head"><div class="card-title">${t}</div>${link?`<span class="d-link" onclick="${go}">${link}</span>`:''}</div>`;
+  const io=(label,from)=>{const a=sum('in',from),b=sum('out',from);return `<tr onclick="go('inhist')"><td>${label}</td><td class="r"><b>${N(a.q)}</b><small>${N(a.n)}건</small></td><td class="r"><b>${N(b.q)}</b><small>${N(b.n)}건</small></td></tr>`;};
+  return `<div class="dash">
+  <div class="d-top">
+    <div><div class="page-title">대시보드</div><div class="page-sub">${now.toLocaleDateString('ko',{month:'long',day:'numeric',weekday:'long'})} · <span style="cursor:pointer" onclick="go('inv')">전체 품목 ${N(inv.length)}종</span></div></div>
+    <div class="d-acts"><button class="btn" onclick="go('io')">입출고 등록</button><button class="btn" onclick="go('order')">발주서 작성</button></div>
   </div>
 
-  <div class="card" style="border-color:rgba(13,158,114,.25);margin-bottom:16px" id="rub-card">${rubCardInner()}</div>
-
-  <!-- 좌: 미발행 발주서 / 우: 금일 생산 현황 -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-    <div class="card" style="border-color:rgba(212,32,72,.2)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div class="card-title" style="margin-bottom:0">📋 미발행 발주서 <span style="color:var(--text2)">${unprintedOrders.length}건</span></div>
-        <button class="btn" style="padding:5px 12px;font-size:12px;background:var(--red-bg);color:var(--red);border:1px solid rgba(212,32,72,.3)" onclick="go('order')">전체 보기 →</button>
-      </div>
-      ${unprintedOrders.length?`<div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto">
-        ${unprintedOrders.slice(0,8).map(({o,i})=>`
-        <div style="background:var(--bg3);border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer" onclick="go('order');previewOrder(${i})">
-          <div style="min-width:0">
-            <div style="font-size:12px;font-weight:700;color:var(--blue);font-family:monospace">${o.docNo}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:2px">${o.vendor||'-'} · ${o.items.length}종 · ${new Date(o.ts).toLocaleDateString('ko',{month:'short',day:'numeric'})}</div>
-          </div>
-          <button class="btn bbl" style="flex-shrink:0;padding:5px 11px;font-size:11px" onclick="event.stopPropagation();go('order');printOrder(${i})">🖨️ 출력</button>
-        </div>`).join('')}
-      </div>`:`<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">미발행 발주서가 없습니다</div>`}
-    </div>
-
-    <div class="card" style="border-color:rgba(13,158,114,.2)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div class="card-title" style="margin-bottom:0">🏭 금일 생산 현황</div>
-        <button class="btn" style="padding:5px 12px;font-size:12px;background:var(--green-bg);color:var(--green);border:1px solid rgba(13,158,114,.3)" onclick="go('prodview')">조회 →</button>
-      </div>
-      <div id="dprod-body">${dprodInner()}</div>
-    </div>
+  <div class="card d-kpis">
+    ${kpi('오늘 입고',N(tIn.q),'개',tIn.k+'종',"dashTodayIO('in')")}
+    ${kpi('오늘 출고',N(tOut.q),'개',tOut.k+'종',"dashTodayIO('out')")}
+    ${kpi('발주 필요 품목',N(low+med),'종','재고 부족',"go('alert')",low+med>0)}
+    ${kpi('미발행 발주서',N(unprinted.length),'건',unprinted.length?'출력 필요':'모두 출력됨',"go('order')",unprinted.length>0)}
   </div>
 
-  <div class="grid2">
-    <div class="card" style="border-color:rgba(26,107,255,.2);margin-bottom:0">
-      <div class="card-title" style="margin-bottom:14px">📊 입출고 현황 요약</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        ${(()=>{
-          const d0=new Date().setHours(0,0,0,0);
-          const w0=Date.now()-7*24*60*60*1000;
-          const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
-          const periods=[{label:'오늘',from:d0},{label:'이번 주',from:w0},{label:'이번 달',from:m0}];
-          return periods.map(function(p){
-            const inQ=txs.filter(function(t){return t.type==='in'&&t.ts>=p.from;}).reduce(function(s,t){return s+t.qty;},0);
-            const outQ=txs.filter(function(t){return t.type==='out'&&t.ts>=p.from;}).reduce(function(s,t){return s+t.qty;},0);
-            const inCnt=txs.filter(function(t){return t.type==='in'&&t.ts>=p.from;}).length;
-            const outCnt=txs.filter(function(t){return t.type==='out'&&t.ts>=p.from;}).length;
-            return '<div style="background:var(--bg3);border-radius:10px;padding:12px">'
-              +'<div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px">'+p.label+'</div>'
-              +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-                +'<span style="font-size:12px;color:var(--green)">⬇ 입고</span>'
-                +'<span style="font-family:monospace;font-weight:700;color:var(--green);font-size:14px">+'+inQ.toLocaleString()+' <span style="font-size:10px;opacity:.7">'+inCnt+'건</span></span>'
-              +'</div>'
-              +'<div style="display:flex;justify-content:space-between;align-items:center">'
-                +'<span style="font-size:12px;color:var(--amber)">⬆ 출고</span>'
-                +'<span style="font-family:monospace;font-weight:700;color:var(--amber);font-size:14px">-'+outQ.toLocaleString()+' <span style="font-size:10px;opacity:.7">'+outCnt+'건</span></span>'
-              +'</div>'
-            +'</div>';
-          }).join('');
-        })()}
-      </div>
-    </div>
-    <div class="card" style="border-color:${dpoCardBorder()};margin-bottom:0" id="dpo-card">${dpoCardInner()}</div>
-  </div>
-  <div class="grid2">
-    <div>
-      ${low>0?`<div class="warn-box" style="cursor:pointer" onclick="go('alert')">⚠️ <strong>즉시 발주 필요 ${low}건</strong> — 생산 발주 필요<br><span style="font-size:12px;opacity:.8">${inv.filter(i=>st(i)==='low').slice(0,2).map(i=>i.name).join(', ')}${low>2?' 외 '+(low-2)+'건':''}</span></div>`:''}
+  ${unprinted.length?`<div class="card">${head('미발행 발주서 '+unprinted.length+'건','전체 보기',"go('order')")}
+    <div class="d-list" style="max-height:230px;overflow-y:auto">${unprinted.slice(0,8).map(({o,i})=>`<div onclick="go('order');previewOrder(${i})"><b>${o.docNo}</b><span class="g">${o.vendor||'-'} · ${o.items.length}종</span><span>${new Date(o.ts).toLocaleDateString('ko',{month:'numeric',day:'numeric'})}</span><button class="btn" onclick="event.stopPropagation();go('order');printOrder(${i})">출력</button></div>`).join('')}</div></div>`:''}
 
-      <div class="card">
-        <div class="card-title">최근 입출고</div>
-        <table class="tbl">
-          <thead><tr><th>품명</th><th>구분</th><th>수량</th><th>생산자</th><th>제품위치</th></tr></thead>
-          <tbody>
-            ${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return`<tr onclick="opD('${t.iid}')"><td>${it?it.name:t.iid}</td><td><span class="badge ${t.type==='in'?'bg':'ba'}">${t.type==='in'?'입고':'출고'}</span></td><td style="font-family:monospace;font-weight:600;color:${t.type==='in'?'var(--green)':'var(--amber)'}">${t.type==='in'?'+':'-'}${t.qty}${it?it.unit:''}</td><td style="color:var(--text2)">${prodName(it)||'-'}</td><td style="color:var(--blue);font-family:monospace;font-weight:600">${it&&it.location?it.location:'-'}</td></tr>`;}).join('')}
-          </tbody>
-        </table>
-        ${!txs.length?'<div style="text-align:center;padding:20px;color:var(--text3)">입출고 내역 없음</div>':''}
-      </div>
-    </div>
-    <div>
-      <div class="card">
-        <div class="card-title">재고 현황 분포</div>
-        <div style="display:flex;border-radius:6px;overflow:hidden;height:10px;margin-bottom:10px">
-          <div style="flex:${ok};background:var(--green);min-width:${ok?4:0}px"></div>
-          <div style="flex:${med};background:var(--amber);min-width:${med?4:0}px"></div>
-          <div style="flex:${low};background:var(--red);min-width:${low?4:0}px"></div>
-        </div>
-        <div style="display:flex;gap:16px;font-size:13px;margin-bottom:18px">
-          <span style="color:var(--green)">● 정상 ${ok}종</span>
-          <span style="color:var(--amber)">● 주의 ${med}종</span>
-          <span style="color:var(--red)">● 부족 ${low}종</span>
-        </div>
-        ${[...new Set(inv.map(i=>i.cat))].map(cat=>{
-          const items=inv.filter(i=>i.cat===cat);
-          const tot=items.reduce((s,i)=>s+i.qty,0);
-          const totalAll=inv.reduce((s,i)=>s+i.qty,0)||1;
-          const pct=Math.round(tot/totalAll*100);
-          return`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px;color:var(--text2)">${cat} <span style="color:var(--text3)">${items.length}종</span></span><span style="font-size:13px;font-weight:600">${tot.toLocaleString()}</span></div><div class="pb"><div class="pf" style="width:${Math.max(pct,0)}%;background:var(--blue)"></div></div></div>`;
-        }).join('')}
-      </div>
-      <div class="card">
-        <div class="card-title">빠른 작업</div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn bbg btn-full" onclick="go('io')">⬇️ 입고 등록</button>
-          <button class="btn bba btn-full" onclick="go('io')">⬆️ 출고 등록</button>
-          <button class="btn bbl btn-full" onclick="go('order')">📝 발주서 작성</button>
-        </div>
-      </div>
-      <!-- 공지사항 미리보기 -->
-      <div class="card" style="margin-top:14px;border-color:rgba(26,107,255,.2)">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <div class="card-title" style="margin-bottom:0">📢 공지사항</div>
-          <span style="font-size:12px;color:var(--blue);cursor:pointer" onclick="go('notice')">전체보기 →</span>
-        </div>
-        ${notices.length===0?`<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">등록된 공지가 없습니다</div>`:''}
-        ${notices.slice(0,3).map(n=>`
-          <div onclick="go('notice')" style="padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:flex-start;gap:8px">
-            <span style="font-size:11px;font-weight:700;color:${n.type==='notice'?'var(--blue)':n.type==='task'?'var(--green)':'var(--text3)'};flex-shrink:0;margin-top:2px">${n.type==='notice'?'📢':n.type==='task'?'✅':'📝'}</span>
-            <div style="flex:1;min-width:0">
-              <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${n.done?'text-decoration:line-through;color:var(--text3)':''}">${n.important?'⭐ ':''}${n.title}</div>
-              <div style="font-size:11px;color:var(--text3);margin-top:2px">${new Date(n.ts).toLocaleDateString('ko',{month:'2-digit',day:'2-digit'})} ${n.author||''}</div>
-            </div>
-          </div>`).join('')}
-        ${notices.length>3?`<div style="text-align:center;padding:8px 0;font-size:12px;color:var(--text3)">외 ${notices.length-3}건</div>`:''}
-      </div>
-    </div>
+  <div class="d-grid">
+    <div class="card">${head('금일 생산 현황','전체 보기',"go('prodview')")}<div id="dprod-body">${dprodInner()}</div></div>
+    <div class="card" id="rub-card">${rubCardInner()}</div>
+  </div>
+  <div class="d-grid">
+    <div class="card" id="dpo-card">${dpoCardInner()}</div>
+    <div class="card">${head('최근 입출고','전체 보기',"go('inhist')")}
+      <div class="d-list">${txs.slice(0,8).map(t=>{const it=inv.find(i=>i.id===t.iid);return `<div onclick="opD('${t.iid}')"><span class="t ${t.type}">${t.type==='in'?'입고':'출고'}</span><span class="g"><b>${it&&it.name?it.name:t.iid}</b> ${it&&it.name?t.iid:''}</span><span>${it&&it.location?it.location:''}</span><b class="q">${N(t.qty)}</b></div>`;}).join('')||'<div>입출고 내역 없음</div>'}</div></div>
+  </div>
+  <div class="d-grid">
+    <div class="card">${head('입출고 합계','이력 조회',"go('inhist')")}
+      <table class="d-tbl"><thead><tr><th></th><th class="r">입고</th><th class="r">출고</th></tr></thead><tbody>${io('오늘',d0)}${io('최근 7일',w0)}${io('이번 달',m0)}</tbody></table></div>
+    <div class="card">${head('공지사항','전체 보기',"go('notice')")}
+      <div class="d-list">${notices.slice(0,3).map(n=>`<div onclick="go('notice')"><span class="g" style="${n.done?'text-decoration:line-through;color:var(--text3)':''}"><b>${n.important?'⭐ ':''}${n.title}</b></span><span>${new Date(n.ts).toLocaleDateString('ko',{month:'numeric',day:'numeric'})}</span></div>`).join('')||'<div style="color:var(--text3)">등록된 공지가 없습니다</div>'}</div></div>
+  </div>
   </div>`;
 }
 
@@ -7890,24 +7796,21 @@ function rubNoneHtml(none){
 }
 function rubKg(v){ return v.toLocaleString('ko',{minimumFractionDigits:1,maximumFractionDigits:1}); }
 function rubCardInner(){
-  const m=rubMonth(), nav='padding:4px 12px;font-size:12px;background:var(--bg3);color:var(--text2);border:1px solid var(--border)';
-  const box=(type,title,col,bg)=>{
+  const m=rubMonth(), nav='padding:4px 10px;font-size:12px;background:none;color:var(--text2)';
+  const box=(type,title)=>{
     const r=rubCalc(type);
-    return `<div onclick="rubDetail('${type}')" style="background:var(--bg3);border-radius:10px;padding:14px 16px;cursor:pointer">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:700;color:${col}">${title}</span><span style="font-size:11px;color:${col};font-weight:600">품목별 보기 →</span></div>
-      <div style="font-family:monospace;font-size:26px;font-weight:700;color:${col};margin:8px 0 2px">${rubKg(r.kg)} <span style="font-size:14px">kg</span></div>
-      <div style="font-size:12px;color:var(--text2)">${r.kinds}종 ${r.qty.toLocaleString()}개</div>
-      ${r.mats.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${r.mats.map(([k,v])=>`<span style="background:${bg};color:${col};border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600">${poEsc(k)} ${rubKg(v)}kg</span>`).join('')}</div>`:''}
-      ${r.none.length?`<div style="font-size:12px;color:var(--red);margin-top:10px">⚠️ 고무 무게가 없어 빠진 품목 ${r.none.length}종 ${r.none.reduce((s,x)=>s+x.qty,0).toLocaleString()}개</div>${rubNoneHtml(r.none)}`:''}
+    return `<div onclick="rubDetail('${type}')" title="누르면 품목별 표를 봅니다"><div class="d-lb">${title}</div>
+      <div class="d-num">${Math.round(r.kg).toLocaleString()}<span>kg</span></div>
+      <div class="d-sub" style="margin-bottom:12px">${r.kinds}종 ${r.qty.toLocaleString()}개</div>
+      ${r.mats.map(([k,v])=>`<div class="d-mat"><span>${k==='미입력'?'재질 미입력':poEsc(k)}</span><b>${rubKg(v)}</b></div>`).join('')}
+      ${r.none.length?`<div class="d-miss">무게 없음 ${r.none.length}종 (합계에서 빠짐)<br>${rubNoneMats(r.none).map(([k,n])=>poEsc(k)+' '+n).join(' · ')}</div>`:''}
     </div>`;
   };
-  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-      <div class="card-title" style="margin-bottom:0">⚖️ 월간 고무 사용량</div>
-      <div style="display:flex;align-items:center;gap:8px"><button class="btn" style="${nav}" onclick="rubShift(-1)">◀</button>
-        <span style="font-size:14px;font-weight:700;min-width:96px;text-align:center">${m.label}</span>
-        <button class="btn" style="${nav};${rubOff>=0?'opacity:.4':''}" ${rubOff>=0?'disabled':''} onclick="rubShift(1)">▶</button></div></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${box('in','⬇ 입고 기준','var(--green)','var(--green-bg)')}${box('out','⬆ 출고 기준','var(--amber)','var(--amber-bg)')}</div>
-    <div style="font-size:11px;color:var(--text3);margin-top:10px">수량 × 제품 1개 고무 무게 (버·불량 제외, 재고조정 제외)</div>`;
+  return `<div class="d-head"><div class="card-title">고무 사용량</div>
+      <div style="display:flex;align-items:center"><button class="btn" style="${nav}" onclick="rubShift(-1)">◀</button>
+        <span style="font-size:14px;font-weight:600;min-width:92px;text-align:center">${m.label}</span>
+        <button class="btn" style="${nav};${rubOff>=0?'opacity:.3':''}" ${rubOff>=0?'disabled':''} onclick="rubShift(1)">▶</button></div></div>
+    <div class="d-rub">${box('in','입고 기준')}${box('out','출고 기준')}</div>`;
 }
 function rubShift(d){ rubOff=Math.min(0,rubOff+d); const c=document.getElementById('rub-card'); if(c)c.innerHTML=rubCardInner(); }
 let rubOpen=''; // 열려 있는 품목별 표 ('in' | 'out' | '')
@@ -8044,7 +7947,7 @@ function prodRow(x,del){
   const nm=poEsc(x.name||'');
   return `<div style="display:grid;grid-template-columns:20px minmax(76px,auto) minmax(0,1fr) auto 84px${del?' auto':''};align-items:center;gap:10px;padding:5px 0${x.done?';opacity:.5':''}">
     ${poDoneBox(x)}
-    <span style="font-size:15px;font-weight:800;font-family:monospace;color:var(--green);white-space:nowrap">${poEsc(x.moldNo)}</span>
+    <span class="pr-mold" style="font-size:15px;font-weight:800;font-family:monospace;color:var(--green);white-space:nowrap">${poEsc(x.moldNo)}</span>
     <span title="${nm}" style="font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</span>
     <span style="font-size:12px;color:var(--text3);white-space:nowrap">${x.done&&x.done.ts?`${new Date(x.done.ts).getMonth()+1}/${new Date(x.done.ts).getDate()} 완료`:prodDateTxt(x)}</span>
     <span style="font-size:14px;font-weight:700;font-family:monospace;color:var(--text);text-align:right;white-space:nowrap">${(Number(x.qty)||0).toLocaleString()}</span>
