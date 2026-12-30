@@ -517,7 +517,7 @@ async function init() {
   const lp = localStorage.getItem('sr-production');
   if (li) inv = JSON.parse(li);
   if (lt) txs = JSON.parse(lt);
-  _txBaseIds = new Set((txs || []).filter(Boolean).map(t => String(t.id)));
+  snapTxBase(txs);
   if (lw) workers = JSON.parse(lw);
   if (lp) production = migrateProduction(JSON.parse(lp));
 
@@ -668,6 +668,9 @@ async function fbSet(key, data) {
 // 기준(_txBaseIds)=마지막으로 서버/로컬과 맞춘 시점의 id 목록. 이 폰에서 지운 항목은 되살리지 않고,
 // 기준에 없던 서버 항목(다른 기기가 추가)은 유지한다. 서버 확인에 실패하면 덮어쓰지 않고 오류를 던진다.
 let _txBaseIds = new Set();
+// 기준 시점의 내용: 이 폰에서 고치지 않은 내역은 서버(PC에서 수정한 값)를 그대로 유지하기 위함 (2026-12-30)
+let _txBaseJson = new Map();
+function snapTxBase(l) { const a = (l || []).filter(Boolean); _txBaseIds = new Set(a.map(t => String(t.id))); _txBaseJson = new Map(a.map(t => [String(t.id), JSON.stringify(t)])); }
 async function fbSetTx(data) {
   // 2026-10-08: 서버에서 받은 시점(ETag)과 저장 시점 사이에 다른 기기가 저장하면 서버가 412로 거절 → 다시 받아 병합 후 재시도
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -680,7 +683,9 @@ async function fbSetTx(data) {
     if (S.length > 0) {
       const lIds = new Set(L.map(t => String(t.id)));
       const sIds = new Set(S.map(t => String(t.id)));
-      const keepL = L.filter(t => sIds.has(String(t.id)) || !_txBaseIds.has(String(t.id))); // 서버에 없는데 기준에 있던 것 = 다른 기기에서 삭제됨
+      const sMap = new Map(S.map(t => [String(t.id), t]));
+      const keepL = L.filter(t => sIds.has(String(t.id)) || !_txBaseIds.has(String(t.id))) // 서버에 없는데 기준에 있던 것 = 다른 기기에서 삭제됨
+        .map(t => { const k = String(t.id); return sMap.has(k) && _txBaseJson.get(k) === JSON.stringify(t) ? sMap.get(k) : t; }); // 이 폰에서 안 고친 것은 서버 값
       const addS = S.filter(t => !lIds.has(String(t.id)) && !_txBaseIds.has(String(t.id))); // 다른 기기가 새로 추가한 것
       merged = keepL.concat(addS).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     }
@@ -695,7 +700,7 @@ async function fbSetTx(data) {
     if (r.status === 412) { await new Promise(res => setTimeout(res, 300 + Math.random() * 500)); continue; }
     if (!r.ok) { await new Promise(res => setTimeout(res, 900)); continue; }
     data.splice(0, data.length, ...merged);
-    _txBaseIds = new Set(merged.map(t => String(t.id)));
+    snapTxBase(merged);
     try { localStorage.setItem('sr-tx', JSON.stringify(data)); } catch(e) {}
     return r;
   }
@@ -815,8 +820,8 @@ function doReconSearch() {
   // 여러 건 일치 - 선택 목록 표시
   reconItem = null;
   document.getElementById('recon-found').style.display = 'none';
-  pickBox.innerHTML = list.map(d => `<div class="pick-card" onclick="selectReconItem('${d.id}')">
-    <div class="pick-name">${escHtml(d.name)}</div>
+  pickBox.innerHTML = list.map((d, no) => `<div class="pick-card" onclick="selectReconItem('${d.id}')">
+    <div class="pick-name"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${escHtml(d.name)}</div>
     <div class="pick-detail">금형번호: <b>${escHtml(d.id)}</b> · 부품번호: <b>${escHtml(d.classNo || '-')}</b> · 재고 <b>${d.qty.toLocaleString()}${d.unit}</b></div>
   </div>`).join('');
   tst(`${list.length}건 일치 - 품목을 선택하세요`);
@@ -920,8 +925,8 @@ function doInSearch() {
   foundItem = null;
   document.getElementById('in-found').style.display = 'none';
   document.getElementById('in-form-card').style.display = 'none';
-  pickBox.innerHTML = list.map(d => `<div class="pick-card" onclick="selectInItem('${d.id}')">
-    <div class="pick-name">${escHtml(d.name)}</div>
+  pickBox.innerHTML = list.map((d, no) => `<div class="pick-card" onclick="selectInItem('${d.id}')">
+    <div class="pick-name"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${escHtml(d.name)}</div>
     <div class="pick-detail">금형번호: <b>${escHtml(d.id)}</b> · 부품번호: <b>${escHtml(d.classNo || '-')}</b> · 재고 <b>${d.qty.toLocaleString()}${d.unit}</b></div>
   </div>`).join('');
   tst(`${list.length}건 일치 - 품목을 선택하세요`);
@@ -1049,8 +1054,8 @@ async function loadInPo(moldNo) {
 function renderInPo() {
   const box = document.getElementById('in-po-box');
   if (!_inPoList.length) { box.innerHTML = '<div style="font-size:13px;color:#8090b8;padding:8px 0">미완료 생산 발주 없음</div>'; return; }
-  box.innerHTML = '<label class="label">생산 발주 · 생산 완료 체크</label>' + _inPoList.map(x => {
-    const info = `<div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1a1f35;font-family:monospace">${escHtml(x.date)} · ${(Number(x.qty) || 0).toLocaleString()}EA</div>
+  box.innerHTML = '<label class="label">생산 발주 · 생산 완료 체크</label>' + _inPoList.map((x, no) => {
+    const info = `<div style="min-width:0"><div style="font-size:14px;font-weight:800;color:#1a1f35;font-family:monospace"><span style="color:#6f7ea6">${no + 1}.</span> ${escHtml(x.date)} · ${(Number(x.qty) || 0).toLocaleString()}EA</div>
       <div style="font-size:12px;color:#555">${escHtml(x.worker || '(생산자 미지정)')}${x.done ? ' · 완료 ' + escHtml(new Date(x.done.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + (x.done.by ? ' ' + escHtml(x.done.by) : '') : ''}</div></div>`;
     const btn = x.done
       ? `<button onclick="toggleInPoDone('${escHtml(x.id)}',this)" style="background:#fff;color:#8090b8;border:1px solid #c8d0e4;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;white-space:nowrap">완료 취소</button>`
@@ -1272,14 +1277,14 @@ function renderInList() {
   if (!todays.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
 
-  listEl.innerHTML = todays.map(t => {
+  listEl.innerHTML = todays.map((t, no) => {
     const it = inv.find(i => i.id === t.iid);
     const name = it ? it.name : t.iid;
     const unit = it ? it.unit : '';
     const memo = (t.memo || '').replace(/^\[PDA\]\s*/, '');
     return `<div class="in-item">
       <div class="in-item-main">
-        <div class="in-item-name">${escHtml(name)} <span style="color:#0d9e72">+${t.qty}${unit}</span></div>
+        <div class="in-item-name"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${escHtml(name)} <span style="color:#0d9e72">+${t.qty}${unit}</span></div>
         <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(txWorkerName(t))} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
       </div>
       <div class="in-item-actions">
@@ -1326,7 +1331,7 @@ async function pullTxFromServer() {
     const rt = await fbGetPath('srTx');
     if (Array.isArray(rt)) {
       txs = rt;
-      _txBaseIds = new Set(txs.filter(Boolean).map(t => String(t.id)));
+      snapTxBase(txs);
       localStorage.setItem('sr-tx', JSON.stringify(txs));
       if (document.getElementById('page-in').classList.contains('on')) renderInList();
       if (document.getElementById('page-out').classList.contains('on')) renderOutList();
@@ -1388,8 +1393,8 @@ function doOutSearch() {
   foundOutItem = null;
   document.getElementById('out-found').style.display = 'none';
   document.getElementById('out-form-card').style.display = 'none';
-  pickBox.innerHTML = list.map(d => `<div class="pick-card" onclick="selectOutItem('${d.id}')">
-    <div class="pick-name">${escHtml(d.name)}</div>
+  pickBox.innerHTML = list.map((d, no) => `<div class="pick-card" onclick="selectOutItem('${d.id}')">
+    <div class="pick-name"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${escHtml(d.name)}</div>
     <div class="pick-detail">금형번호: <b>${escHtml(d.id)}</b> · 부품번호: <b>${escHtml(d.classNo || '-')}</b> · 재고 <b>${d.qty.toLocaleString()}${d.unit}</b></div>
   </div>`).join('');
   tst(`${list.length}건 일치 - 품목을 선택하세요`);
@@ -1651,14 +1656,14 @@ function renderOutList() {
   if (!todays.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
 
-  listEl.innerHTML = todays.map(t => {
+  listEl.innerHTML = todays.map((t, no) => {
     const it = inv.find(i => i.id === t.iid);
     const name = it ? it.name : t.iid;
     const unit = it ? it.unit : '';
     const memo = (t.memo || '').replace(/^\[PDA\]\s*/, '');
     return `<div class="in-item">
       <div class="in-item-main">
-        <div class="in-item-name">${escHtml(name)} <span style="color:#d4720a">-${t.qty}${unit}</span></div>
+        <div class="in-item-name"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${escHtml(name)} <span style="color:#d4720a">-${t.qty}${unit}</span></div>
         <div class="in-item-sub">${escHtml(t.iid)} · ${escHtml(txWorkerName(t))} · ${new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${memo ? ' · ' + escHtml(memo) : ''}</div>
       </div>
       <div class="in-item-actions">
@@ -1683,9 +1688,9 @@ function checkUnprintedOrders() {
   if (!targets.length) return; // 전부 이미 확인한 건이면 다시 띄우지 않음
 
   document.getElementById('order-alert-sub').textContent = `총 ${unprinted.length}건의 발주서가 아직 출력(발행)되지 않았습니다`;
-  document.getElementById('order-alert-list').innerHTML = targets.slice(0, 10).map(o => `
+  document.getElementById('order-alert-list').innerHTML = targets.slice(0, 10).map((o, no) => `
     <div class="order-alert-item">
-      <div class="order-alert-item-doc">${o.docNo || '-'} ${o.vendor ? '· ' + o.vendor : ''}</div>
+      <div class="order-alert-item-doc"><span style="color:#6f7ea6;font-weight:600">${no + 1}.</span> ${o.docNo || '-'} ${o.vendor ? '· ' + o.vendor : ''}</div>
       <div class="order-alert-item-sub">${o.w ? '담당: ' + o.w + ' · ' : ''}${o.due ? '납기: ' + o.due : ''}</div>
     </div>`).join('') + (targets.length > 10 ? `<div class="order-alert-item-sub" style="text-align:center;padding:4px">외 ${targets.length - 10}건 더 있음</div>` : '');
   // 팝업 뜰 때 이전 글자 선택/입력창 포커스를 지워 안드로이드 복사·공유 툴바가 팝업 위에 남지 않게 함
@@ -1723,12 +1728,12 @@ function qrHistHtml(d) {
   if (!list.length) return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid #dde3f0;font-size:13px;color:#8090b8">입출고 내역 없음</div>`;
   return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid #dde3f0">
     <div style="font-size:13px;font-weight:800;color:#1a1f35;margin-bottom:6px">입출고 내역 (최근 ${list.length}건)</div>
-    ${list.map(t => {
+    ${list.map((t, no) => {
       const lb = L[t.type] || [t.type || '-', '#555'];
       const dt = new Date(t.ts).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const q = t.type === 'recon' ? (t.qty > 0 ? '+' : '') + t.qty : (t.qty || 0).toLocaleString();
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #e4e9f5;font-size:13px">
-        <div style="min-width:0"><b style="color:${lb[1]}">${escHtml(lb[0])}</b> <span style="color:#555">${escHtml(dt)}${t.w ? ' · ' + escHtml(t.w) : ''}</span></div>
+        <div style="min-width:0"><span style="color:#6f7ea6">${no + 1}.</span> <b style="color:${lb[1]}">${escHtml(lb[0])}</b> <span style="color:#555">${escHtml(dt)}${t.w ? ' · ' + escHtml(t.w) : ''}</span></div>
         <div style="font-weight:800;font-family:monospace;white-space:nowrap">${q}${escHtml(d.unit || '')}</div></div>`;
     }).join('')}</div>`;
 }

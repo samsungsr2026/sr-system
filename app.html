@@ -372,6 +372,12 @@ input,button,select{font-family:inherit}
 /* 밝은 모니터에서도 칸이 구분되도록 은은한 테두리 (2026-12-29) */
 .st-v>div,.at-ty button:not(.on),.ih-m,.iv-sg,.iv-tg:not(.on),.at-sw,.ios .io-tabs,.at-p{box-shadow:inset 0 0 0 1px #d5dcea}
 
+/* 연번 칸 (noFill) */
+th.nno,td.nno{width:46px!important;min-width:46px;padding-left:4px!important;padding-right:4px!important;text-align:center!important;color:var(--text3)!important;font-size:12px!important;font-weight:400!important;font-family:inherit!important;white-space:nowrap}
+.dash th.nno,.dash td.nno{width:26px!important;min-width:26px;padding-left:0!important;padding-right:0!important}.dash .tbl th,.dash .tbl td{padding-left:8px;padding-right:8px}
+@media (max-width:1500px){.dash .tbl th,.dash .tbl td{padding-left:3px;padding-right:3px;font-size:12px}}
+span.nno{flex:none;min-width:26px;text-align:center;color:var(--text3);font-size:12px;font-variant-numeric:tabular-nums}
+
 /* 폼 */
 .fg{margin-bottom:14px}
 .fl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;display:block}
@@ -2567,6 +2573,19 @@ async function cfSet(key, data) {
 // 기준(_txBaseline) = 마지막으로 서버에서 받은 시점의 내역. 기준 대비 이 PC에서 추가/수정/삭제한 것만 반영하고
 // 나머지는 서버 값을 유지한다. 그 사이 다른 기기가 저장하면 서버가 412로 거절 → 다시 받아 병합 후 재시도.
 let _txBaseline=null, _txForceFull=false;
+// 금형번호 변경(옛번호→새번호): 저장할 때 서버 내역 전체에 적용 — 이 PC가 아직 못 받은 PDA 내역까지 새 번호로 따라가게 (2026-12-30)
+let _txRename={};
+function txRenameItem(oldId,newId){
+  Object.keys(_txRename).forEach(k=>{if(_txRename[k]===oldId)_txRename[k]=newId;});
+  _txRename[oldId]=newId; delete _txRename[newId];
+  (txs||[]).forEach(t=>{if(t&&t.iid===oldId)t.iid=newId;});
+  // 생산 발주 이력도 새 번호로 (발주 1건씩 번호만 고침)
+  cfGetPathChecked('srPO').then(async r=>{
+    if(!r.ok||!r.data)return;
+    for(const k of Object.keys(r.data)){const x=r.data[k];if(x&&x.moldNo===oldId)await cfPutPath('srPO/'+k+'/moldNo',newId);}
+    if(Array.isArray(pohData))pohData.forEach(x=>{if(x.moldNo===oldId)x.moldNo=newId;});
+  }).catch(()=>{});
+}
 function snapshotTxBaseline(){ const m=new Map(); (txs||[]).forEach(t=>{ if(t&&t.id!==undefined) m.set(String(t.id), JSON.stringify(t)); }); _txBaseline=m; }
 async function cfSetTxMerged(){
   const url=`${FB}/srTx.json`;
@@ -2592,6 +2611,8 @@ async function cfSetTxMerged(){
       L.forEach(l=>{ const id=String(l.id); if(!seen.has(id)&&!base.has(id)) out.push(l); }); // 이 PC에서 새로 추가
       out.sort((a,b)=>(b.ts||0)-(a.ts||0));
     }
+    const ren=Object.assign({},_txRename);
+    if(Object.keys(ren).length)out=out.map(t=>Object.prototype.hasOwnProperty.call(ren,t.iid)?Object.assign({},t,{iid:ren[t.iid]}):t);
     const body=JSON.stringify(out);
     let r;
     try{ r=await fetch(url,{method:'PUT',headers:etag?{'Content-Type':'application/json','if-match':etag}:{'Content-Type':'application/json'},body}); }
@@ -2604,6 +2625,7 @@ async function cfSetTxMerged(){
     txs=extra.concat(out);
     const m=new Map(); out.forEach(t=>m.set(String(t.id),JSON.stringify(t))); _txBaseline=m;
     _txForceFull=false;
+    Object.keys(ren).forEach(k=>{if(_txRename[k]===ren[k])delete _txRename[k];});
     try{ localStorage.setItem('sr-tx', JSON.stringify(txs)); }catch(e){ try{localStorage.removeItem('sr-tx');}catch(_){} }
     return true;
   }
@@ -5522,7 +5544,7 @@ function rInv(){
   </div>
   <div class="iv-card">
     <table class="iv-tbl">
-      <thead><tr><th></th><th>품명 · 부품번호</th><th>금형번호</th><th>위치</th><th class="r">현재 재고</th><th class="r" title="직전 3개월 출고 합계 ÷ 3 (자동 계산)">월평균 출하</th><th>최근 입고</th><th title="가장 최근 생산 발주의 생산자·발주일자">생산자</th><th>재질 · 무게(kg)</th><th class="c">상태</th><th class="c">도면</th></tr></thead>
+      <thead><tr><th>No</th><th>품명 · 부품번호</th><th>금형번호</th><th>위치</th><th class="r">현재 재고</th><th class="r" title="직전 3개월 출고 합계 ÷ 3 (자동 계산)">월평균 출하</th><th>최근 입고</th><th title="가장 최근 생산 발주의 생산자·발주일자">생산자</th><th>재질 · 무게(kg)</th><th class="c">상태</th><th class="c">도면</th></tr></thead>
       <tbody id="inv-result-box">
         ${pageItems.map((it,i)=>invRowHtml(it,(invPage-1)*INV_PAGE_SIZE+i+1)).join('')}
       </tbody>
@@ -8165,7 +8187,7 @@ function prodOpen(w){
   const t=poToday(), l=(poWorkList(t,t,true)[w]||[]).filter(x=>!x.done);
   prodOpenW=w;
   document.getElementById('mo-title').textContent='👷 '+w+' — 남은 생산 '+l.length+'건';
-  document.getElementById('mb').innerHTML=`<div id="prod-open">${l.length?`<div class="info-box">합계 <strong>${prodQtySum(l)}EA</strong> · 생산이 끝나면 왼쪽 칸을 체크하세요</div>${l.map(x=>prodRow(x)).join('')}`:'<div style="text-align:center;padding:24px;color:var(--text3)">남은 생산 발주가 없습니다</div>'}</div>`;
+  document.getElementById('mb').innerHTML=`<div id="prod-open">${l.length?`<div class="info-box">합계 <strong>${prodQtySum(l)}EA</strong> · 생산이 끝나면 왼쪽 칸을 체크하세요</div>${l.map((x,n_)=>prodRow(x,'',n_+1)).join('')}`:'<div style="text-align:center;padding:24px;color:var(--text3)">남은 생산 발주가 없습니다</div>'}</div>`;
   document.getElementById('ov').classList.add('on');
 }
 // 금일 생산 현황 공통 줄: [체크] 금형번호 · 품명 · 발주일 · 수량 (대시보드 카드와 금일 생산현황 메뉴에서 같이 사용)
@@ -8175,10 +8197,10 @@ function prodDateTxt(x){
   const t=poToday(), md=Number(d.slice(5,7))+'/'+Number(d.slice(8));
   return d===t?'<span style="color:var(--blue);font-weight:700">오늘</span>':d>t?`<span style="color:var(--purple);font-weight:700">${md} 예정</span>`:md;
 }
-function prodRow(x,del){
+function prodRow(x,del,no){
   const nm=poEsc(x.name||'');
-  return `<div style="display:grid;grid-template-columns:20px minmax(76px,auto) minmax(0,1fr) auto 84px${del?' auto':''};align-items:center;gap:10px;padding:5px 0${x.done?';opacity:.5':''}">
-    ${poDoneBox(x)}
+  return `<div style="display:grid;grid-template-columns:18px 20px minmax(76px,auto) minmax(0,1fr) auto 84px${del?' auto':''};align-items:center;gap:10px;padding:5px 0${x.done?';opacity:.5':''}">
+    <span class="nno" style="min-width:0">${no||''}</span>${poDoneBox(x)}
     <span class="pr-mold" style="font-size:15px;font-weight:800;font-family:monospace;color:var(--green);white-space:nowrap">${poEsc(x.moldNo)}</span>
     <span title="${nm}" style="font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</span>
     <span style="font-size:12px;color:var(--text3);white-space:nowrap">${x.done&&x.done.ts?`${new Date(x.done.ts).getMonth()+1}/${new Date(x.done.ts).getDate()} 완료`:prodDateTxt(x)}</span>
@@ -8398,7 +8420,7 @@ function rOrder(){
             ${pageBtns}
             ${pgBtn(curPage+1,'다음 ›',curPage>=totalPages,false)}
           </div>`:'';
-          return header+`<table class="tbl">
+          return header+`<table class="tbl" data-ns="${(curPage-1)*ORD_PAGE_SIZE}">
           <thead><tr><th>문서번호</th><th>공급업체</th><th>품목</th><th>발행일</th><th>출력</th><th>출력일시</th><th>작업</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>${pager}`;
@@ -9423,11 +9445,11 @@ function rPending(){
 
   ${!list.length?`<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:36px;margin-bottom:12px">✅</div><div>대기 중인 요청이 없습니다</div></div>`:
   `<div style="display:flex;flex-direction:column;gap:10px">
-    ${list.map(p=>`
+    ${list.map((p,n_)=>`
     <div class="card" style="padding:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="badge ${p.__att?'ba':(p.type==='delete'||p.type==='filedel'||p.type==='recdel')?'br':p.type==='add'?'bg':'ba'}" style="font-size:11px">${typeLabel[p.type]||p.type}</span>
+          <span class="nno">${n_+1}</span><span class="badge ${p.__att?'ba':(p.type==='delete'||p.type==='filedel'||p.type==='recdel')?'br':p.type==='add'?'bg':'ba'}" style="font-size:11px">${typeLabel[p.type]||p.type}</span>
           <span style="font-weight:700">${p.label||''}</span>
         </div>
         <div style="font-size:12px;color:var(--text3)">${p.requestedBy} · ${new Date(p.requestedAt).toLocaleString('ko',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
@@ -9788,7 +9810,7 @@ function rStats(){
     <div class="st-k"><div class="in">${rl} 입고<b>${N(I)}</b><small>${N(S('ic'))}건</small></div><div class="out">${rl} 출고<b>${N(O)}</b><small>${N(S('oc'))}건</small></div><div>입고 − 출고<b>${sg(I-O)}</b><small>${I>=O?'들어온 것이 더 많음':'나간 것이 더 많음'}</small></div><div class="st-lg"><u></u>입고<u style="background:#ff9a52"></u>출고</div></div>
     <div class="st-m">${months.map(m=>`<div onclick="statsGoMonth('${m.key}')" title="${m.y}년 ${m.m}월 · 입고 ${N(m.iq)} · 출고 ${N(m.oq)} (누르면 이력 보기)"><i style="height:${(m.iq/mx*100).toFixed(1)}%"></i><i style="height:${(m.oq/mx*100).toFixed(1)}%"></i><span>${m.m}월</span></div>`).join('')}</div>
   </div>
-  <div class="at-card"><div class="at-t"><span>월별 숫자</span></div><div style="overflow-x:auto"><table class="st-t">
+  <div class="at-card"><div class="at-t"><span>월별 숫자</span></div><div style="overflow-x:auto"><table class="st-t" data-nn>
     <thead><tr><th class="l">월</th><th>입고</th><th>출고</th><th>차이</th></tr></thead><tbody>${months.slice().reverse().map(m=>`<tr style="cursor:pointer" onclick="statsGoMonth('${m.key}')"><td class="l">${m.y}년 ${m.m}월</td><td class="i">${N(m.iq)}<small>${N(m.ic)}건</small></td><td class="o">${N(m.oq)}<small>${N(m.oc)}건</small></td><td style="${m.iq<m.oq?'color:var(--red)':''}">${sg(m.iq-m.oq)}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="at-card"><div class="at-t"><span>업체별 납품</span><small>발주서와 볼보 엑셀 출고 기준</small></div>${rVendorStats()}</div>
   <div class="st-2">
@@ -10224,7 +10246,7 @@ function rProdView(){
         <span style="font-size:16px;font-weight:800;color:var(--text)">${escP(w)} ${prodAttBadges(prodAttOf(w,pvFrom,pvTo),pvMulti)}</span>
         <span style="font-size:12px;color:var(--text3);white-space:nowrap">${lf.length}건 · ${prodQtySum(lf)}EA</span>
       </div>
-      ${l.map(x=>prodRow(x,canEdit()?poDelBtn(x.id):'')).join('')}
+      ${l.map((x,n_)=>prodRow(x,canEdit()?poDelBtn(x.id):'',n_+1)).join('')}
     </div>`;}).join('')}</div>`}
     ${attOnly.length?`<div class="card" style="margin-bottom:16px"><div class="card-title">🗓️ 근태 (남은 발주 없는 생산자)</div>
       ${attOnly.map(n=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border)"><b style="font-size:13px;min-width:60px">${escP(n)}</b>${prodAttBadges(prodAttOf(n,pvFrom,pvTo),pvMulti)}</div>`).join('')}
@@ -12047,6 +12069,10 @@ function saveItemEdit(id){
   const note=document.getElementById('edit-note')?.value?.trim()||'';
   if(isNaN(qty)){tst('재고 수량을 확인해주세요');return;}
   if(isNaN(min)||min<0){tst('최소기준을 확인해주세요');return;}
+  if(moldNo&&moldNo!==id){
+    if(inv.some(i=>i.id===moldNo)){tst('⚠️ 금형번호 '+moldNo+'은(는) 이미 다른 제품에 있습니다',4000);return;}
+    if(!_txLoaded){tst('⚠️ 서버 내역을 아직 받지 못했습니다. [최신 데이터]를 누른 뒤 다시 시도하세요',4000);return;}
+  }
   const payload={qty,min,avg,producer,loc,name,moldNo,moldLoc,partNo,mat,unit,packUnit,rubberWeight,steelWeight,cavity,prodStatus,prodStop,note};
   if(isAdminPendingRequired()){
     const cur=inv[idx];
@@ -12062,7 +12088,9 @@ function saveItemEdit(id){
 // approvedFrom: 관리자 요청을 마스터가 승인하여 반영하는 경우 요청자 이름을 넘겨 이력에 함께 표기
 function applyItemEdit(id, payload, approvedFrom){
   const idx=inv.findIndex(i=>i.id===id);if(idx<0)return;
-  const {qty,min,avg,producer,loc,name,moldNo,moldLoc,partNo,mat,unit,packUnit,rubberWeight,steelWeight,cavity,prodStatus,prodStop,note}=payload;
+  let {moldNo}=payload;
+  if(moldNo&&moldNo!==id&&inv.some(i=>i.id===moldNo)){tst('⚠️ 금형번호 '+moldNo+'은(는) 이미 있어 번호는 바꾸지 않았습니다',4000);moldNo=id;}
+  const {qty,min,avg,producer,loc,name,moldLoc,partNo,mat,unit,packUnit,rubberWeight,steelWeight,cavity,prodStatus,prodStop,note}=payload;
   const prevQty=inv[idx].qty;
   const prevUnit=inv[idx].unit;
   const prevLoc=inv[idx].location;
@@ -12088,6 +12116,7 @@ function applyItemEdit(id, payload, approvedFrom){
     }
     svImgs();
     inv[idx].id=moldNo;
+    txRenameItem(id,moldNo); // 지난 입출고·발주 기록도 새 번호로
   }
   if(name)inv[idx].name=name;
   if(partNo)inv[idx].classNo=partNo;
@@ -12611,7 +12640,7 @@ function rChangeLog(){
     </div>`:'';
     return `
   <div class="card" style="padding:0;overflow:hidden">
-    <table class="tbl" style="min-width:600px">
+    <table class="tbl" data-ns="${(curPage-1)*CL_PAGE_SIZE}" style="min-width:600px">
       <thead><tr>
         <th style="width:140px">일시</th>
         <th style="width:70px">구분</th>
@@ -12648,6 +12677,46 @@ function rChangeLog(){
 let repFilter='전체';
 let repSq='';
 let repPage=1;
+// ── 연번: 화면(#main)과 창(#mb,#rub-mb)의 모든 목록 표 맨 앞에 'No' 칸을 자동으로 붙임 (2026-12-30) ──
+// 화면을 어떤 코드가 다시 그리든 따라 붙도록 DOM 변화를 보고 처리. 이미 번호가 있는 표, 달력, 요약 표는 제외.
+// 쪽 나눔 표는 data-ns(앞쪽까지의 건수), 날짜별로 나뉜 표(.ih-d)는 앞 표에서 이어서 번호를 매김.
+function noFill(){
+  const set=(c,v)=>{v=String(v);if(c.textContent!==v)c.textContent=v;};
+  let run=0,par=null;
+  document.querySelectorAll('#main table,#mb table,#rub-mb table').forEach(t=>{
+    const hr=t.tHead&&t.tHead.rows[0];
+    if(!hr||!hr.cells.length||t.classList.contains('at-cal')||t.classList.contains('d-tbl')||t.classList.contains('iv-tbl')||t.hasAttribute('data-nn'))return;
+    if(!hr.cells[0].classList.contains('nno')){
+      if(/^(no\.?|#|연번|번호)$/i.test(hr.cells[0].textContent.trim())){t.setAttribute('data-nn','');return;}
+      [...t.tHead.rows].forEach((r,i)=>{const h=document.createElement('th');h.className='nno';if(!i)h.textContent='No';r.insertBefore(h,r.firstChild);});
+      const cg=t.querySelector('colgroup');if(cg)cg.insertBefore(document.createElement('col'),cg.firstChild);
+    }
+    const day=t.closest('.ih-d');
+    let n=parseInt(t.getAttribute('data-ns'))||0;
+    if(day){if(par!==day.parentElement){par=day.parentElement;run=0;}n=run;}
+    [...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{
+      const f=r.cells[0];if(!f)return;
+      if(r.cells.length===1&&f.colSpan>1){if(!r.hasAttribute('data-nx')){f.colSpan++;r.setAttribute('data-nx','');}return;}
+      let c=f;
+      if(!f.classList.contains('nno')){c=document.createElement('td');c.className='nno';r.insertBefore(c,f);}
+      if(r.classList.contains('sum')||(r.cells[1]&&r.cells[1].textContent.trim()[0]==='└')){set(c,'');return;} // 합계 줄·딸린 품목 줄은 번호 없음
+      set(c,++n);
+    }));
+    if(t.tFoot)[...t.tFoot.rows].forEach(r=>{if(r.cells[0]&&!r.cells[0].classList.contains('nno')){const c=document.createElement('td');c.className='nno';r.insertBefore(c,r.cells[0]);}});
+    if(day)run=n;
+  });
+  // 표가 아닌 줄 목록
+  const rows=(sel,ns)=>{const m=new Map();document.querySelectorAll(sel).forEach(e=>{const p=e.parentElement;let k=m.get(p);if(k===undefined)k=ns?ns(e):0;m.set(p,++k);
+    let c=e.firstElementChild;if(!c||!c.classList.contains('nno')){c=document.createElement('span');c.className='nno';e.insertBefore(c,e.firstChild);}set(c,k);});};
+  rows('#main .at-r,#mb .at-r',e=>e.closest('.at-c')?(attPage-1)*ATT_PAGE_SIZE:0);
+  rows('#main .bc-row');rows('#main .nl-row');
+}
+(function(){
+  let mo;const go=()=>{try{noFill();}catch(e){}mo.takeRecords();};
+  mo=new MutationObserver(go);
+  const st=()=>{['main','mb','rub-mb'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true});});go();};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',st);else st();
+})();
 const REP_PAGE_SIZE=10;
 function setRepPage(p){repPage=p;render();}
 function rRepair(){
@@ -12720,7 +12789,7 @@ function rRepair(){
     </div>`:'';
     return `
   <div class="card" style="padding:0;overflow:hidden">
-    <table class="tbl" style="min-width:800px">
+    <table class="tbl" data-ns="${(curPage-1)*REP_PAGE_SIZE}" style="min-width:800px">
       <thead><tr>
         <th>장비명</th><th>고장내용</th><th>수리내용</th><th>수리업체/담당</th>
         <th style="width:120px">비용</th><th style="width:100px">수리일</th>
@@ -12884,7 +12953,7 @@ function rGauge(){
     </div>`:'';
     return `
   <div class="card" style="padding:0;overflow:hidden">
-    <table class="tbl" style="min-width:820px">
+    <table class="tbl" data-ns="${(curPage-1)*GAU_PAGE_SIZE}" style="min-width:820px">
       <thead><tr>
         <th>측정기명</th><th>모델/규격</th><th>관리번호</th><th>사용부서</th>
         <th>검교정업체</th><th style="width:100px">차기검교정일</th>
@@ -14120,12 +14189,12 @@ function rNotice(){
 
   <!-- 목록 -->
   ${!filtered.length ? `<div style="text-align:center;padding:60px;color:var(--text3)"><div style="font-size:36px;margin-bottom:12px">📋</div><div>등록된 내용이 없습니다</div></div>` :
-    filtered.map(n => `
+    filtered.map((n,n_) => `
     <div class="card" style="margin-bottom:10px;border-color:${typeBorder[n.type]||'var(--border)'};${n.important?'border-left:4px solid var(--red)':''}">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-            <span style="background:${typeBg[n.type]};color:${typeColor[n.type]};padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700">${typeLabel[n.type]||n.type}</span>
+            <span class="nno">${n_+1}</span><span style="background:${typeBg[n.type]};color:${typeColor[n.type]};padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700">${typeLabel[n.type]||n.type}</span>
             ${n.important?'<span style="background:var(--red-bg);color:var(--red);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700">⭐ 중요</span>':''}
             ${n.type==='task'?`<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;color:var(--text3)"><input type="checkbox" ${n.done?'checked':''} style="accent-color:var(--green)" onchange="notices.find(x=>x.id===${n.id}).done=this.checked;saveNotices();dots();render()"> 완료</label>`:''}
             <span style="font-size:11px;color:var(--text3)">${new Date(n.ts).toLocaleDateString('ko',{month:'2-digit',day:'2-digit'})} ${new Date(n.ts).toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</span>

@@ -464,12 +464,12 @@ function renderAtList() {
   card.style.display = 'block';
   document.getElementById('at-list-title').textContent = '최근 신청 내역 (' + list.length + '건)';
   const statusLabel = { pending: '⏳ 승인대기', approved: '✅ 승인됨', rejected: '🚫 거부됨' };
-  box.innerHTML = list.map(a => {
+  box.innerHTML = list.map((a, no) => {
     const st = a.status || 'pending';
     return `
     <div class="at-item">
       <div>
-        <div><span class="at-status ${st}">${statusLabel[st]}</span><span class="at-type">${escHtml(a.type || '기타')}</span><span class="at-name">${escHtml(a.name || '')}</span><span class="at-date">${escHtml(a.date || '')}${atTimeText(a)}</span></div>
+        <div><span style="color:#6f7ea6;font-size:13px;margin-right:6px">${no + 1}.</span><span class="at-status ${st}">${statusLabel[st]}</span><span class="at-type">${escHtml(a.type || '기타')}</span><span class="at-name">${escHtml(a.name || '')}</span><span class="at-date">${escHtml(a.date || '')}${atTimeText(a)}</span></div>
         ${a.reason ? '<div class="at-reason">' + escHtml(a.reason) + '</div>' : ''}
       </div>
       <button class="at-del" onclick="delAtEntry('${a.id}')">삭제</button>
